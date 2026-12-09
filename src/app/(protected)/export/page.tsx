@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { STATUS_LABELS } from "@/lib/rkas-rules";
+import { STATUS_LABELS, computeItemTotals } from "@/lib/rkas-rules";
 import { buildArkasWorksheet, formatArkasNumber } from "@/lib/arkas-worksheet";
 import { useFiscalYears } from "@/lib/use-fiscal-years";
 
@@ -36,10 +36,15 @@ export default function ExportPage() {
       )
     : baseSources;
 
-  const visibleItems =
+  const visibleSourceIds = new Set(visibleSources.map((s) => s.id));
+  const rawItems =
     filterSource === "ALL"
-      ? activeYear.rkasItems
+      ? activeYear.rkasItems.filter((i) => !hideEmptySources || visibleSourceIds.has(i.fundingSourceId))
       : activeYear.rkasItems.filter((i) => i.fundingSourceId === Number(filterSource));
+
+  const visibleItems = hideEmptySources
+    ? rawItems.filter((i) => computeItemTotals(i).totalAnnual > 0)
+    : rawItems;
 
   const totalPenerimaan = visibleSources.reduce((acc, s) => acc + s.paguTahap1 + s.paguTahap2, 0);
   const worksheet = buildArkasWorksheet(visibleItems);
