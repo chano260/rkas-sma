@@ -158,13 +158,35 @@ export function RkasItemModal({
       aria-modal="true"
       aria-labelledby="rkas-modal-title"
       data-testid="rkas-item-modal"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 overflow-y-auto"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#1A1D2B]/50 backdrop-blur-[1px] p-4 sm:p-6"
     >
-      <div className="w-full max-w-2xl rounded-xl border border-slate-200 bg-white p-6 shadow-xl my-8">
-        <h3 id="rkas-modal-title" className="text-lg font-bold text-slate-900">
-          {editingItemId ? "Edit Rincian Kegiatan RKAS" : "Tambah Rincian Kegiatan RKAS"}
-        </h3>
-        <form onSubmit={onSubmit} className="mt-4 space-y-3 text-sm">
+      <div className="flex w-full max-w-3xl max-h-[calc(100vh-3rem)] flex-col overflow-hidden rounded-2xl border border-[#E5EAF4] bg-white shadow-2xl animate-scale-in">
+        {/* Sticky Modal Header */}
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#E5EAF4] px-6 py-4">
+          <div>
+            <h3 id="rkas-modal-title" className="text-base sm:text-lg font-bold text-[#1A1D2B]">
+              {editingItemId ? "Edit Rincian Kegiatan RKAS" : "Tambah Rincian Kegiatan RKAS"}
+            </h3>
+            <p className="text-xs text-[#646C84]">
+              Pilih referensi kegiatan ARKAS 4 & item SSH, lalu isi sebaran volume bulanan.
+            </p>
+          </div>
+          <button
+            type="button"
+            aria-label="Tutup modal"
+            onClick={onClose}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#DCE3F2] text-sm font-semibold text-[#646C84] hover:bg-[#F3F5FA] hover:text-[#1A1D2B] transition"
+          >
+            ✕
+          </button>
+        </div>
+
+        {/* Scrollable Form Body + Sticky Footer */}
+        <form onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col">
+          <div className="flex-1 overflow-y-auto px-6 py-5 space-y-4 text-sm">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label htmlFor="rkas-funding-source" className="block text-xs font-medium text-slate-700">
@@ -515,21 +537,35 @@ export function RkasItemModal({
             </div>
           </div>
 
-          <div className="flex justify-end gap-2 pt-3">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-md border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50"
-            >
-              Batal
-            </button>
-            <button
-              type="submit"
-              data-testid="rkas-save-btn"
-              className="rounded-md bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800"
-            >
-              Simpan Kegiatan
-            </button>
+          </div>
+
+          {/* Sticky Modal Footer */}
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-[#E5EAF4] bg-[#F7F9FD] px-6 py-3.5">
+            <div className="text-xs text-[#646C84] tabular-nums">
+              Total:{" "}
+              <strong className="text-[#1A1D2B]">
+                {previewTotals.totalVol} {form.unit} = {formatRupiah(previewTotals.totalAnnual)}
+              </strong>
+              <span className="hidden sm:inline ml-2">
+                (T1: {formatRupiah(previewTotals.totalTahap1)} · T2: {formatRupiah(previewTotals.totalTahap2)})
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-full border border-[#DCE3F2] bg-white px-4 py-2 text-xs font-semibold text-[#646C84] hover:bg-[#F3F5FA] transition"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                data-testid="rkas-save-btn"
+                className="rounded-full bg-[#4F67E8] px-5 py-2 text-xs font-semibold text-white hover:bg-[#3B52D4] transition"
+              >
+                Simpan Kegiatan
+              </button>
+            </div>
           </div>
         </form>
       </div>
