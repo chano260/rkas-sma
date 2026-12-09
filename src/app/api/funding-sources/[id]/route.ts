@@ -31,18 +31,20 @@ export async function PATCH(
 
   try {
     const body = await request.json();
-    const name = typeof body?.name === "string" && body.name.trim() ? body.name.trim() : existing.name;
+    const name = typeof body?.name === "string" && body.name.trim() ? body.name.trim().slice(0, 150) : existing.name;
     const paguTahap1 = body?.paguTahap1 !== undefined ? Number(body.paguTahap1) : existing.paguTahap1;
     const paguTahap2 = body?.paguTahap2 !== undefined ? Number(body.paguTahap2) : existing.paguTahap2;
-    const notes = typeof body?.notes === "string" ? body.notes.trim() : existing.notes;
+    const notes = typeof body?.notes === "string" ? body.notes.trim().slice(0, 500) : existing.notes;
 
     if (
       !Number.isInteger(paguTahap1) ||
       paguTahap1 < 0 ||
+      paguTahap1 > 2_000_000_000 ||
       !Number.isInteger(paguTahap2) ||
-      paguTahap2 < 0
+      paguTahap2 < 0 ||
+      paguTahap2 > 2_000_000_000
     ) {
-      return NextResponse.json({ error: "Pagu Tahap 1 dan Tahap 2 harus bilangan bulat >= 0" }, { status: 400 });
+      return NextResponse.json({ error: "Pagu Tahap 1 dan Tahap 2 harus bilangan bulat 0 s.d. 2 M" }, { status: 400 });
     }
 
     const updated = await prisma.fundingSource.update({

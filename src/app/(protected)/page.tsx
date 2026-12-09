@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import {
   SNP_STANDARDS,
@@ -12,55 +12,19 @@ import {
   formatRupiah,
   type FiscalStatus,
 } from "@/lib/rkas-rules";
-import {
-  statusBadgeClass,
-  type FiscalYearDto,
-  type MeUserDto,
-} from "@/lib/client-types";
+import { statusBadgeClass } from "@/lib/client-types";
+import { useFiscalYears } from "@/lib/use-fiscal-years";
 
 export default function DashboardPage() {
-  const [user, setUser] = useState<MeUserDto | null>(null);
-  const [years, setYears] = useState<FiscalYearDto[]>([]);
-  const [selectedId, setSelectedId] = useState<number | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { user, years, setSelectedYearId: setSelectedId, activeYear, loading, reload: loadData } = useFiscalYears();
   const [statusNote, setStatusNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
-  // Create year modal state
   const [showNewYear, setShowNewYear] = useState(false);
   const [newYear, setNewYear] = useState(String(new Date().getFullYear() + 1));
   const [newSchool, setNewSchool] = useState("");
   const [newNpsn, setNewNpsn] = useState("");
-
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    try {
-      const [meRes, fyRes] = await Promise.all([
-        fetch("/api/auth/me"),
-        fetch("/api/fiscal-years"),
-      ]);
-      if (meRes.ok) {
-        const me = await meRes.json();
-        setUser(me.user);
-      }
-      if (fyRes.ok) {
-        const fy = await fyRes.json();
-        setYears(fy.fiscalYears);
-        if (fy.fiscalYears.length > 0) {
-          setSelectedId((prev) => prev ?? fy.fiscalYears[0].id);
-        }
-      }
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
-
-  const activeYear = years.find((y) => y.id === selectedId) ?? years[0] ?? null;
 
   async function handleStatusTransition(toStatus: FiscalStatus) {
     if (!activeYear) return;

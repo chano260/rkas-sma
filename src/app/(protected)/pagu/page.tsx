@@ -1,19 +1,17 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useState } from "react";
 import {
   STATUS_LABELS,
   canEditBudget,
   computeFundingSummary,
   formatRupiah,
 } from "@/lib/rkas-rules";
-import type { FiscalYearDto, FundingSourceDto, MeUserDto } from "@/lib/client-types";
+import { useFiscalYears } from "@/lib/use-fiscal-years";
+import type { FundingSourceDto } from "@/lib/client-types";
 
 export default function PaguPage() {
-  const [user, setUser] = useState<MeUserDto | null>(null);
-  const [years, setYears] = useState<FiscalYearDto[]>([]);
-  const [selectedId, setSelectedId] = useState<number | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { user, years, setSelectedYearId: setSelectedId, activeYear, loading, reload: loadData } = useFiscalYears();
   const [error, setError] = useState("");
   const [editing, setEditing] = useState<FundingSourceDto | null>(null);
   const [showAdd, setShowAdd] = useState(false);
@@ -23,31 +21,6 @@ export default function PaguPage() {
   const [formT2, setFormT2] = useState("0");
   const [formNotes, setFormNotes] = useState("");
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    try {
-      const [meRes, fyRes] = await Promise.all([
-        fetch("/api/auth/me"),
-        fetch("/api/fiscal-years"),
-      ]);
-      if (meRes.ok) setUser((await meRes.json()).user);
-      if (fyRes.ok) {
-        const fy = await fyRes.json();
-        setYears(fy.fiscalYears);
-        if (fy.fiscalYears.length > 0) {
-          setSelectedId((prev) => prev ?? fy.fiscalYears[0].id);
-        }
-      }
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
-
-  const activeYear = years.find((y) => y.id === selectedId) ?? years[0] ?? null;
   const editable = Boolean(user && activeYear && canEditBudget(user.role, activeYear.status));
 
   function openEdit(src: FundingSourceDto) {

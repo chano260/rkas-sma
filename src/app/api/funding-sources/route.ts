@@ -28,14 +28,14 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
     const fiscalYearId = Number(body?.fiscalYearId);
-    const name = typeof body?.name === "string" ? body.name.trim() : "";
+    const name = typeof body?.name === "string" ? body.name.trim().slice(0, 150) : "";
     const code =
       typeof body?.code === "string" && body.code.trim()
-        ? body.code.trim().toUpperCase().replace(/\s+/g, "_")
+        ? body.code.trim().toUpperCase().replace(/\s+/g, "_").slice(0, 40)
         : name.toUpperCase().replace(/[^A-Z0-9]+/g, "_").slice(0, 24);
     const paguTahap1 = Number(body?.paguTahap1 ?? 0);
     const paguTahap2 = Number(body?.paguTahap2 ?? 0);
-    const notes = typeof body?.notes === "string" ? body.notes.trim() : "";
+    const notes = typeof body?.notes === "string" ? body.notes.trim().slice(0, 500) : "";
 
     if (
       !Number.isInteger(fiscalYearId) ||
@@ -43,10 +43,12 @@ export async function POST(request: Request) {
       !code ||
       !Number.isInteger(paguTahap1) ||
       paguTahap1 < 0 ||
+      paguTahap1 > 2_000_000_000 ||
       !Number.isInteger(paguTahap2) ||
-      paguTahap2 < 0
+      paguTahap2 < 0 ||
+      paguTahap2 > 2_000_000_000
     ) {
-      return NextResponse.json({ error: "Nama sumber dana dan pagu (>= 0 bilangan bulat) wajib valid" }, { status: 400 });
+      return NextResponse.json({ error: "Nama sumber dana dan pagu (0 s.d. 2 M bilangan bulat) wajib valid" }, { status: 400 });
     }
 
     const fy = await prisma.fiscalYear.findUnique({ where: { id: fiscalYearId } });

@@ -19,7 +19,7 @@ export async function POST(
   try {
     const body = await request.json();
     const targetStatus = body?.toStatus as FiscalStatus;
-    const note = typeof body?.note === "string" ? body.note.trim() : "";
+    const note = typeof body?.note === "string" ? body.note.trim().slice(0, 1000) : "";
 
     const fy = await prisma.fiscalYear.findUnique({ where: { id: fiscalYearId } });
     if (!fy) return NextResponse.json({ error: "Tahun anggaran tidak ditemukan" }, { status: 404 });

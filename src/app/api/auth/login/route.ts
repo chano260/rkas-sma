@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { setSessionCookie, verifyPassword } from "@/lib/auth";
+import { checkRateLimit, clearRateLimit, recordFailedAttempt } from "@/lib/rate-limit";
 import type { UserRole } from "@/lib/rkas-rules";
 
 export async function POST(request: Request) {
@@ -16,14 +17,26 @@ export async function POST(request: Request) {
       );
     }
 
+    const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+    const rateKey = `${ip}:${username}`;
+    const limit = checkRateLimit(rateKey);
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { error: "Terlalu banyak percobaan login gagal. Coba lagi beberapa menit lagi." },
+        { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } }
+      );
+    }
+
     const user = await prisma.user.findUnique({ where: { username } });
     if (!user || !(await verifyPassword(password, user.passwordHash))) {
+      recordFailedAttempt(rateKey);
       return NextResponse.json(
         { error: "Username atau password salah" },
         { status: 401 }
       );
     }
 
+    clearRateLimit(rateKey);
     const sessionUser = {
       id: user.id,
       username: user.username,

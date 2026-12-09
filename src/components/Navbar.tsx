@@ -43,9 +43,10 @@ export function Navbar({ user }: NavbarProps) {
                 <Link
                   key={item.href}
                   href={item.href}
+                  aria-current={active ? "page" : undefined}
                   className={`rounded-md px-3 py-1.5 text-sm font-medium transition ${
                     active
-                      ? "bg-blue-50 text-blue-700"
+                      ? "bg-blue-50 text-blue-700 font-semibold border-b-2 border-blue-700 rounded-b-none"
                       : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                   }`}
                 >
@@ -62,6 +63,7 @@ export function Navbar({ user }: NavbarProps) {
             <div className="text-xs text-blue-700 font-medium">{ROLE_LABELS[user.role]}</div>
           </div>
           <button
+            data-testid="logout-btn"
             onClick={handleLogout}
             className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
           >

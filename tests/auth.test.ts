@@ -6,6 +6,7 @@ import {
   signSessionToken,
   verifySessionToken,
 } from "../src/lib/auth-core";
+import { checkRateLimit, clearRateLimit, recordFailedAttempt } from "../src/lib/rate-limit";
 
 test("password hashing and verification works", async () => {
   const hash = await hashPassword("rahasia123");
@@ -35,4 +36,19 @@ test("signSessionToken and verifySessionToken round-trip and reject tamper/expir
 
   // Empty / undefined
   assert.equal(verifySessionToken(undefined), null);
+});
+
+test("rate limiter blocks after max failed attempts and resets on clear", () => {
+  const key = "127.0.0.1:operator";
+  clearRateLimit(key);
+  for (let i = 0; i < 5; i++) {
+    assert.equal(checkRateLimit(key, 5, 60_000, 1000).allowed, true);
+    recordFailedAttempt(key, 60_000, 1000);
+  }
+  const blocked = checkRateLimit(key, 5, 60_000, 2000);
+  assert.equal(blocked.allowed, false);
+  assert.ok(blocked.retryAfterSec > 0);
+  // Window expired
+  assert.equal(checkRateLimit(key, 5, 60_000, 62_000).allowed, true);
+  clearRateLimit(key);
 });

@@ -38,7 +38,7 @@ export async function PATCH(
       if (!canReviewItem(user.role, status)) {
         return NextResponse.json({ error: "Anda tidak diizinkan memberi catatan pada status ini" }, { status: 403 });
       }
-      const reviewNote = typeof body?.reviewNote === "string" ? body.reviewNote.trim() : "";
+      const reviewNote = typeof body?.reviewNote === "string" ? body.reviewNote.trim().slice(0, 1000) : "";
       const updated = await prisma.rkasItem.update({
         where: { id: itemId },
         data: { reviewNote, reviewBy: reviewNote ? user.name : "" },

@@ -1,30 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import {
   STATUS_LABELS,
   computeFundingSummary,
   computeItemTotals,
   formatRupiah,
 } from "@/lib/rkas-rules";
-import type { FiscalYearDto } from "@/lib/client-types";
+import { useFiscalYears } from "@/lib/use-fiscal-years";
 
 export default function ExportPage() {
-  const [years, setYears] = useState<FiscalYearDto[]>([]);
-  const [selectedId, setSelectedId] = useState<number | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    fetch("/api/fiscal-years")
-      .then((r) => r.json())
-      .then((d) => {
-        setYears(d.fiscalYears || []);
-        if (d.fiscalYears?.length > 0) setSelectedId(d.fiscalYears[0].id);
-      })
-      .finally(() => setLoading(false));
-  }, []);
-
-  const activeYear = years.find((y) => y.id === selectedId) ?? years[0] ?? null;
+  const { years, setSelectedYearId: setSelectedId, activeYear, loading } = useFiscalYears();
 
   if (loading || !activeYear) {
     return <div className="py-12 text-center text-sm text-slate-500">Memuat pratinjau cetak...</div>;
@@ -64,6 +49,7 @@ export default function ExportPage() {
           </select>
 
           <a
+            data-testid="export-excel-link"
             href={`/api/export/excel?fiscalYearId=${activeYear.id}`}
             className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800"
           >

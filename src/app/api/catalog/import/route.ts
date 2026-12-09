@@ -26,6 +26,15 @@ export async function POST(request: Request) {
     }
 
     const buffer = Buffer.from(await file.arrayBuffer());
+    const isZipXlsx = buffer.length >= 4 && buffer[0] === 0x50 && buffer[1] === 0x4b && buffer[2] === 0x03 && buffer[3] === 0x04;
+    const isOleXls = buffer.length >= 4 && buffer[0] === 0xd0 && buffer[1] === 0xcf && buffer[2] === 0x11 && buffer[3] === 0xe0;
+    if (!isZipXlsx && !isOleXls) {
+      return NextResponse.json(
+        { error: "File bukan format Excel (.xlsx/.xls) yang valid" },
+        { status: 400 }
+      );
+    }
+
     const { type, rows } = parseCatalogWorkbook(buffer);
     if (rows.length === 0) {
       return NextResponse.json(
@@ -53,7 +62,12 @@ export async function POST(request: Request) {
       imported: rows.length,
     });
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "Gagal memproses file Excel";
-    return NextResponse.json({ error: msg }, { status: 400 });
+    const known =
+      err instanceof Error &&
+      (err.message.includes("Header 'ID Barang'") || err.message.includes("tidak memiliki sheet"));
+    return NextResponse.json(
+      { error: known ? err.message : "Gagal memproses file Excel. Pastikan format sesuai referensi ARKAS." },
+      { status: 400 }
+    );
   }
 }

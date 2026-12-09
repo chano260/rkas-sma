@@ -17,10 +17,12 @@ interface SessionPayload extends SessionUser {
 }
 
 function getSecret(): string {
-  return (
-    process.env.SESSION_SECRET ||
-    "dev-only-fallback-secret-ganti-di-env-produksi-minimal-32-char"
-  );
+  const secret = process.env.SESSION_SECRET;
+  if (secret && secret.length >= 32) return secret;
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("SESSION_SECRET wajib diset minimal 32 karakter di environment produksi");
+  }
+  return "dev-only-fallback-secret-ganti-di-env-produksi-minimal-32-char";
 }
 
 export async function hashPassword(plain: string): Promise<string> {
