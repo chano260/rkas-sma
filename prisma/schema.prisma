@@ -1,0 +1,92 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int         @id @default(autoincrement())
+  username     String      @unique
+  name         String
+  passwordHash String
+  role         String      // OPERATOR | BENDAHARA | KEPSEK
+  createdAt    DateTime    @default(now())
+  statusLogs   StatusLog[]
+}
+
+model FiscalYear {
+  id             Int             @id @default(autoincrement())
+  year           Int             @unique
+  schoolName     String
+  npsn           String          @default("")
+  status         String          @default("DRAFT") // DRAFT | REVIEW_BENDAHARA | MENUNGGU_ACC_KEPSEK | DISETUJUI | REVISI
+  revisionNumber Int             @default(0)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  fundingSources FundingSource[]
+  rkasItems      RkasItem[]
+  statusLogs     StatusLog[]
+}
+
+model FundingSource {
+  id           Int        @id @default(autoincrement())
+  fiscalYearId Int
+  fiscalYear   FiscalYear @relation(fields: [fiscalYearId], references: [id], onDelete: Cascade)
+  code         String
+  name         String
+  // shortcut: 32-bit Int caps a single stage pagu at ~Rp 2.14B, upgrade to BigInt if a school exceeds that per stage
+  paguTahap1   Int        @default(0)
+  paguTahap2   Int        @default(0)
+  notes        String     @default("")
+  rkasItems    RkasItem[]
+
+  @@unique([fiscalYearId, code])
+}
+
+model RkasItem {
+  id              Int           @id @default(autoincrement())
+  fiscalYearId    Int
+  fiscalYear      FiscalYear    @relation(fields: [fiscalYearId], references: [id], onDelete: Cascade)
+  fundingSourceId Int
+  fundingSource   FundingSource @relation(fields: [fundingSourceId], references: [id], onDelete: Cascade)
+  snpCode         Int           // 1..8
+  activityCode    String
+  activityName    String
+  accountCode     String
+  accountName     String
+  description     String
+  unit            String
+  unitPrice       Int
+  m1              Int           @default(0)
+  m2              Int           @default(0)
+  m3              Int           @default(0)
+  m4              Int           @default(0)
+  m5              Int           @default(0)
+  m6              Int           @default(0)
+  m7              Int           @default(0)
+  m8              Int           @default(0)
+  m9              Int           @default(0)
+  m10             Int           @default(0)
+  m11             Int           @default(0)
+  m12             Int           @default(0)
+  reviewNote      String        @default("")
+  reviewBy        String        @default("")
+  isSyncedArkas   Boolean       @default(false)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+}
+
+model StatusLog {
+  id           Int        @id @default(autoincrement())
+  fiscalYearId Int
+  fiscalYear   FiscalYear @relation(fields: [fiscalYearId], references: [id], onDelete: Cascade)
+  fromStatus   String
+  toStatus     String
+  actorId      Int
+  actor        User       @relation(fields: [actorId], references: [id])
+  note         String     @default("")
+  createdAt    DateTime   @default(now())
+}
