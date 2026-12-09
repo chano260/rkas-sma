@@ -112,6 +112,9 @@ test("RBAC & status lock rules enforce Operator, Bendahara, and Kepsek boundarie
   // Status transitions
   assert.equal(canTransitionStatus("OPERATOR", "DRAFT", "REVIEW_BENDAHARA"), true);
   assert.equal(canTransitionStatus("OPERATOR", "REVISI", "REVIEW_BENDAHARA"), true);
+  assert.equal(canTransitionStatus("OPERATOR", "REVIEW_BENDAHARA", "DRAFT"), true);
+  assert.equal(canTransitionStatus("OPERATOR", "MENUNGGU_ACC_KEPSEK", "DRAFT"), false);
+  assert.equal(canTransitionStatus("OPERATOR", "DISETUJUI", "DRAFT"), false);
   assert.equal(canTransitionStatus("OPERATOR", "DRAFT", "DISETUJUI"), false);
   assert.equal(canTransitionStatus("BENDAHARA", "REVIEW_BENDAHARA", "MENUNGGU_ACC_KEPSEK"), true);
   assert.equal(canTransitionStatus("BENDAHARA", "REVIEW_BENDAHARA", "REVISI"), true);

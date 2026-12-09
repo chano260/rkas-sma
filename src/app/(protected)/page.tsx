@@ -470,10 +470,28 @@ export default function DashboardPage() {
                 {canTransitionStatus(user.role, status, "REVIEW_BENDAHARA") && (
                   <button
                     disabled={busy}
-                    onClick={() => handleStatusTransition("REVIEW_BENDAHARA")}
+                    onClick={() => {
+                      if (confirm("Ajukan dokumen RKAS ini ke Bendahara untuk direview?")) {
+                        handleStatusTransition("REVIEW_BENDAHARA");
+                      }
+                    }}
                     className="w-full rounded-xl bg-[#4F67E8] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#3B52D4] transition disabled:opacity-50"
                   >
                     Ajukan ke Bendahara
+                  </button>
+                )}
+
+                {canTransitionStatus(user.role, status, "DRAFT") && (
+                  <button
+                    disabled={busy}
+                    onClick={() => {
+                      if (confirm("Tarik kembali pengajuan ke Draft agar Anda bisa mengubah atau menghapus rincian?")) {
+                        handleStatusTransition("DRAFT");
+                      }
+                    }}
+                    className="w-full rounded-xl border border-[#4F67E8] bg-[#E4E9F7]/60 px-4 py-2 text-xs font-semibold text-[#2D3C8E] hover:bg-[#E4E9F7] transition disabled:opacity-50"
+                  >
+                    Batalkan Pengajuan (Kembali ke Draft)
                   </button>
                 )}
 

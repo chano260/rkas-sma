@@ -201,7 +201,10 @@ export function canTransitionStatus(
   to: FiscalStatus
 ): boolean {
   if (role === "OPERATOR") {
-    return (from === "DRAFT" || from === "REVISI") && to === "REVIEW_BENDAHARA";
+    if ((from === "DRAFT" || from === "REVISI") && to === "REVIEW_BENDAHARA") return true;
+    // Allow operator to withdraw accidental submission before Bendahara forwards it
+    if (from === "REVIEW_BENDAHARA" && to === "DRAFT") return true;
+    return false;
   }
   if (role === "BENDAHARA") {
     return from === "REVIEW_BENDAHARA" && (to === "MENUNGGU_ACC_KEPSEK" || to === "REVISI");
