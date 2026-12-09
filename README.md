@@ -48,19 +48,19 @@ npm run test:e2e
    git push -u origin main
    ```
 
-## 2. Deploy di VPS Ubuntu/Debian + Domain Sendiri
+## 2. Deploy di VPS Ubuntu/Debian (aaPanel / `/www/wwwroot`) + Domain Sendiri
 
-1. **Install Node.js 22, Git, PM2, Nginx, dan Certbot di VPS:**
+1. **Pastikan Node.js 22, Git, dan PM2 terpasang di VPS:**
    ```bash
    curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
-   sudo apt update && sudo apt install -y nodejs git nginx certbot python3-certbot-nginx
+   sudo apt update && sudo apt install -y nodejs git
    sudo npm install -g pm2
    ```
-2. **Clone repo dari GitHub ke `/var/www/rkas-sma`:**
+2. **Clone repo dari GitHub ke `/www/wwwroot/rkas-sma`:**
    ```bash
-   sudo mkdir -p /var/www && sudo chown -R $USER:$USER /var/www
-   git clone https://github.com/<USERNAME_GITHUB>/rkas-sma.git /var/www/rkas-sma
-   cd /var/www/rkas-sma
+   mkdir -p /www/wwwroot
+   git clone https://github.com/chano260/rkas-sma.git /www/wwwroot/rkas-sma
+   cd /www/wwwroot/rkas-sma
    ```
 3. **Buat file `.env` produksi:**
    ```bash
@@ -85,7 +85,9 @@ npm run test:e2e
    pm2 save
    pm2 startup
    ```
-6. **Konfigurasi Nginx Reverse Proxy (`/etc/nginx/sites-available/rkas-sma`):**
+6. **Konfigurasi Nginx / aaPanel Reverse Proxy:**
+   - Di **aaPanel → Website → Add site** (atau **Node Project**), buat domain `rkas.domainsekolah.sch.id`, aktifkan **SSL (Let's Encrypt)**, lalu tambahkan **Reverse Proxy** ke `http://127.0.0.1:3000`.
+   - Tambahkan `client_max_body_size 30M;` pada konfigurasi Nginx domain agar upload file Excel SSH (`.xlsx`) besar tidak ditolak.
    ```nginx
    server {
        server_name rkas.domainsekolah.sch.id;
@@ -104,17 +106,11 @@ npm run test:e2e
        }
    }
    ```
-   Aktifkan situs dan pasang SSL gratis:
-   ```bash
-   sudo ln -s /etc/nginx/sites-available/rkas-sma /etc/nginx/sites-enabled/
-   sudo nginx -t && sudo systemctl reload nginx
-   sudo certbot --nginx -d rkas.domainsekolah.sch.id
-   ```
 7. **Unggah Referensi SSH Barang Jasa & Modal di VPS:**
-   Login sebagai **Operator ARKAS** → buka menu **Kertas Kerja** → klik **Import SSH (.xlsx)** untuk mengunggah kedua file Excel Referensi Barang Jasa & Barang Modal (`client_max_body_size 30M` di atas memastikan file besar tidak ditolak Nginx).
+   Login sebagai **Operator ARKAS** → buka menu **Kertas Kerja** → klik **Import SSH (.xlsx)** untuk mengunggah kedua file Excel Referensi Barang Jasa & Barang Modal.
 8. **Update Aplikasi di VPS di Masa Depan:**
    ```bash
-   cd /var/www/rkas-sma
+   cd /www/wwwroot/rkas-sma
    git pull origin main
    npm ci
    npx prisma db push
@@ -123,7 +119,7 @@ npm run test:e2e
    ```
 9. **Backup Database Harian (SQLite):**
    ```bash
-   mkdir -p /var/backups/rkas-sma
-   # Tambahkan di crontab -e (tiap jam 02:00 malam):
-   # 0 2 * * * cp /var/www/rkas-sma/prisma/rkas.db /var/backups/rkas-sma/rkas-$(date +\%F).db
+   mkdir -p /www/backup/rkas-sma
+   # Tambahkan di crontab -e (atau Cron aaPanel, tiap jam 02:00 malam):
+   # 0 2 * * * cp /www/wwwroot/rkas-sma/prisma/rkas.db /www/backup/rkas-sma/rkas-$(date +\%F).db
    ```
