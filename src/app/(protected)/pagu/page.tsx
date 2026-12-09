@@ -108,9 +108,10 @@ export default function PaguPage() {
 
         <div className="flex items-center gap-2">
           <select
+            aria-label="Pilih Tahun Anggaran"
             value={activeYear.id}
             onChange={(e) => setSelectedId(Number(e.target.value))}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+            className="rounded-full border border-[#DCE3F2] bg-[#E4E9F7]/65 px-4 py-2 text-xs font-semibold text-[#2D3C8E]"
           >
             {years.map((y) => (
               <option key={y.id} value={y.id}>
@@ -129,7 +130,7 @@ export default function PaguPage() {
                 setFormNotes("");
                 setError("");
               }}
-              className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800"
+              className="rounded-full bg-[#4F67E8] px-4 py-2 text-xs font-semibold text-white hover:bg-[#3B52D4] transition duration-200 hover:-translate-y-0.5"
             >
               + Tambah Sumber Dana
             </button>
@@ -143,7 +144,7 @@ export default function PaguPage() {
         </div>
       )}
 
-      <div className="rounded-lg border border-slate-200 bg-white overflow-x-auto">
+      <div className="card-surface overflow-x-auto animate-fade-up">
         <table className="w-full text-left text-sm">
           <thead className="bg-slate-50 text-xs text-slate-700">
             <tr>

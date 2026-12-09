@@ -35,19 +35,23 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#f7f8fa] px-4 py-8">
-      <div className="w-full max-w-md overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-        <div className="h-1.5 w-full bg-blue-700" aria-hidden="true" />
-        <div className="p-8">
-          <div className="mb-6">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-blue-700">
-              <span>Sistem Perencanaan Anggaran Sekolah</span>
+    <div className="flex min-h-screen items-center justify-center bg-[#2D3C8E] px-4 py-8">
+      <div className="w-full max-w-md overflow-hidden rounded-2xl border border-white/15 bg-white shadow-2xl animate-scale-in">
+        <div className="bg-[#556CE8] px-8 py-5 text-white">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/20 text-xs font-bold">
+              RK
+            </span>
+            <div>
+              <div className="text-[11px] font-medium text-blue-100">Sistem Perencanaan Anggaran</div>
+              <h1 className="text-lg font-bold tracking-tight">RKAS SMA Multi-User</h1>
             </div>
-            <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900">RKAS SMA Multi-User</h1>
-            <p className="mt-1 text-sm text-slate-600">
-              Masuk sebagai Operator ARKAS, Bendahara, atau Kepala Sekolah untuk menyusun dan mengesahkan RKAS 1 tahun.
-            </p>
           </div>
+        </div>
+        <div className="p-8">
+          <p className="mb-5 text-sm text-[#646C84]">
+            Masuk sebagai Operator ARKAS, Bendahara, atau Kepala Sekolah untuk menyusun dan mengesahkan RKAS 1 tahun.
+          </p>
 
         {error && (
           <div

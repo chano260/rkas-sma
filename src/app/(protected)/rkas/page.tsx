@@ -203,7 +203,7 @@ export default function RkasPage() {
             aria-label="Pilih Tahun Anggaran"
             value={activeYear.id}
             onChange={(e) => setSelectedYearId(Number(e.target.value))}
-            className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
+            className="rounded-full border border-[#DCE3F2] bg-[#E4E9F7]/65 px-4 py-2 text-xs font-semibold text-[#2D3C8E]"
           >
             {years.map((y) => (
               <option key={y.id} value={y.id}>
@@ -215,7 +215,7 @@ export default function RkasPage() {
           {user?.role === "OPERATOR" && (
             <label
               data-testid="import-ssh-label"
-              className="cursor-pointer rounded-md border border-emerald-700 bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-100"
+              className="cursor-pointer rounded-full border border-emerald-600/30 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 transition"
             >
               {importingCatalog ? "Mengimpor SSH..." : "Import SSH (.xlsx)"}
               <input
@@ -233,7 +233,7 @@ export default function RkasPage() {
             <button
               data-testid="add-rkas-btn"
               onClick={openNewModal}
-              className="rounded-md bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800"
+              className="rounded-full bg-[#4F67E8] px-4 py-2 text-xs font-semibold text-white hover:bg-[#3B52D4] transition duration-200 hover:-translate-y-0.5"
             >
               + Tambah Kegiatan
             </button>
@@ -241,7 +241,7 @@ export default function RkasPage() {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-white p-3">
+      <div className="card-surface flex flex-wrap items-center gap-3 p-3.5 animate-fade-up">
         <select
           aria-label="Filter Sumber Dana"
           value={filterSource}
@@ -309,7 +309,7 @@ export default function RkasPage() {
         </div>
       )}
 
-      <div className="rounded-lg border border-slate-200 bg-white overflow-x-auto">
+      <div className="card-surface overflow-x-auto animate-fade-up">
         <table className="w-full text-left text-xs">
           <thead className="bg-slate-50 text-slate-700">
             <tr>

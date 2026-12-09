@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
-import { Navbar } from "@/components/Navbar";
+import { AppShell } from "@/components/AppShell";
 
 export default async function ProtectedLayout({
   children,
@@ -12,10 +12,5 @@ export default async function ProtectedLayout({
     redirect("/login");
   }
 
-  return (
-    <div className="min-h-screen flex flex-col">
-      <Navbar user={user} />
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6">{children}</main>
-    </div>
-  );
+  return <AppShell user={user}>{children}</AppShell>;
 }

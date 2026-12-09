@@ -28,18 +28,19 @@ export default function ExportPage() {
   return (
     <div className="space-y-6">
       {/* Toolbar */}
-      <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4">
+      <div className="no-print card-surface flex flex-wrap items-center justify-between gap-3 p-4 animate-fade-up">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">Cetak PDF & Export Excel</h1>
-          <p className="text-xs text-slate-500">
+          <h1 className="text-xl font-bold text-[#1A1D2B]">Cetak PDF & Export Excel</h1>
+          <p className="text-xs text-[#646C84]">
             Format siap tanda tangan dan siap salin ke aplikasi desktop ARKAS 4.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <select
+            aria-label="Pilih Tahun Anggaran"
             value={activeYear.id}
             onChange={(e) => setSelectedId(Number(e.target.value))}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+            className="rounded-full border border-[#DCE3F2] bg-[#E4E9F7]/65 px-4 py-2 text-xs font-semibold text-[#2D3C8E]"
           >
             {years.map((y) => (
               <option key={y.id} value={y.id}>
@@ -51,14 +52,14 @@ export default function ExportPage() {
           <a
             data-testid="export-excel-link"
             href={`/api/export/excel?fiscalYearId=${activeYear.id}`}
-            className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800"
+            className="rounded-full bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 transition"
           >
             Download Excel (.xlsx)
           </a>
 
           <button
             onClick={() => window.print()}
-            className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800"
+            className="rounded-full bg-[#4F67E8] px-4 py-2 text-xs font-semibold text-white hover:bg-[#3B52D4] transition"
           >
             Cetak / Simpan PDF
           </button>
@@ -66,7 +67,7 @@ export default function ExportPage() {
       </div>
 
       {/* Printable Document */}
-      <div className="rounded-xl border border-slate-200 bg-white p-8 print:border-0 print:p-0">
+      <div className="card-surface p-6 sm:p-8 print:border-0 print:p-0 animate-fade-up">
         <div className="border-b-2 border-slate-900 pb-4 text-center">
           <h2 className="text-lg font-bold uppercase tracking-wide">
             Rencana Kegiatan dan Anggaran Sekolah (RKAS) — Tahun Anggaran {activeYear.year}
