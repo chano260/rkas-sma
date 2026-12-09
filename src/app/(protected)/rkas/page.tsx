@@ -11,6 +11,11 @@ import {
   computeItemTotals,
   formatRupiah,
 } from "@/lib/rkas-rules";
+import {
+  ARKAS_BOS_ACTIVITIES,
+  ARKAS_REF_META,
+  type ArkasActivityRef,
+} from "@/lib/arkas-activities";
 import type { FiscalYearDto, MeUserDto, RkasItemDto } from "@/lib/client-types";
 
 type MonthKey = "m1" | "m2" | "m3" | "m4" | "m5" | "m6" | "m7" | "m8" | "m9" | "m10" | "m11" | "m12";
@@ -65,6 +70,7 @@ export default function RkasPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingItemId, setEditingItemId] = useState<number | null>(null);
   const [form, setForm] = useState<ItemFormState>(() => emptyForm(0));
+  const [refSearch, setRefSearch] = useState("");
 
   // Review note modal
   const [reviewItem, setReviewItem] = useState<RkasItemDto | null>(null);
@@ -104,8 +110,18 @@ export default function RkasPage() {
     const defaultSrc = activeYear.fundingSources[0]?.id ?? 0;
     setEditingItemId(null);
     setForm(emptyForm(defaultSrc));
+    setRefSearch("");
     setError("");
     setModalOpen(true);
+  }
+
+  function applyActivityRef(ref: ArkasActivityRef) {
+    setForm((prev) => ({
+      ...prev,
+      snpCode: ref.snpCode,
+      activityCode: ref.code,
+      activityName: ref.name,
+    }));
   }
 
   function openEditModal(item: RkasItemDto) {
@@ -123,6 +139,7 @@ export default function RkasPage() {
       m1: item.m1, m2: item.m2, m3: item.m3, m4: item.m4, m5: item.m5, m6: item.m6,
       m7: item.m7, m8: item.m8, m9: item.m9, m10: item.m10, m11: item.m11, m12: item.m12,
     });
+    setRefSearch("");
     setError("");
     setModalOpen(true);
   }
@@ -456,6 +473,65 @@ export default function RkasPage() {
                       </option>
                     ))}
                   </select>
+                </div>
+              </div>
+
+              {/* Referensi Kegiatan Resmi ARKAS 4 BOS */}
+              <div className="rounded-lg border border-blue-200 bg-blue-50/60 p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                  <label className="text-xs font-semibold text-blue-900">
+                    Pilih Referensi Kegiatan Resmi ARKAS 4 ({ARKAS_REF_META.totalCount} Kode BOS)
+                  </label>
+                  <a
+                    href={ARKAS_REF_META.sourceUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-[11px] text-blue-700 underline"
+                  >
+                    Sumber Kemendikdasmen ↗
+                  </a>
+                </div>
+                <input
+                  type="text"
+                  value={refSearch}
+                  onChange={(e) => setRefSearch(e.target.value)}
+                  placeholder="Cari kode (mis. 05.02.01), komponen, atau nama kegiatan ARKAS 4..."
+                  className="w-full rounded-lg border border-blue-200 bg-white px-3 py-1.5 text-xs focus:border-blue-600 focus:outline-none"
+                />
+                <div className="mt-2 max-h-36 overflow-y-auto rounded-lg border border-slate-200 bg-white divide-y divide-slate-100">
+                  {ARKAS_BOS_ACTIVITIES.filter((ref) => {
+                    const q = refSearch.trim().toLowerCase();
+                    if (!q) return true;
+                    return (
+                      ref.code.toLowerCase().includes(q) ||
+                      ref.name.toLowerCase().includes(q) ||
+                      ref.component.toLowerCase().includes(q) ||
+                      ref.snpLabel.toLowerCase().includes(q)
+                    );
+                  })
+                    .slice(0, 40)
+                    .map((ref) => {
+                      const selected = form.activityCode === ref.code;
+                      return (
+                        <button
+                          key={ref.code}
+                          type="button"
+                          onClick={() => applyActivityRef(ref)}
+                          className={`w-full text-left px-3 py-1.5 text-xs hover:bg-blue-50 transition ${
+                            selected ? "bg-blue-100/70" : ""
+                          }`}
+                        >
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono font-semibold text-blue-700">{ref.code}</span>
+                            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600">
+                              SNP {ref.snpCode} · {ref.snpLabel}
+                            </span>
+                            <span className="text-[10px] text-slate-500 truncate">{ref.component}</span>
+                          </div>
+                          <div className="text-slate-800 mt-0.5">{ref.name}</div>
+                        </button>
+                      );
+                    })}
                 </div>
               </div>
 

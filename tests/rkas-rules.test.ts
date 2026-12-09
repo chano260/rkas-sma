@@ -10,6 +10,18 @@ import {
   canToggleArkasSync,
   canTransitionStatus,
 } from "../src/lib/rkas-rules";
+import { ARKAS_BOS_ACTIVITIES, ARKAS_REF_META } from "../src/lib/arkas-activities";
+
+test("ARKAS_BOS_ACTIVITIES contains official Kemendikdasmen BOS activity codes", () => {
+  assert.ok(ARKAS_BOS_ACTIVITIES.length >= 150);
+  assert.equal(ARKAS_BOS_ACTIVITIES.length, ARKAS_REF_META.totalCount);
+  for (const act of ARKAS_BOS_ACTIVITIES) {
+    assert.match(act.code, /^\d{2}\.\d{2}\.\d{2}/);
+    assert.ok(act.snpCode >= 1 && act.snpCode <= 8);
+    assert.ok(act.snpLabel.length > 0);
+    assert.ok(act.name.length > 0);
+  }
+});
 
 test("SNP_STANDARDS has all 8 national standards", () => {
   assert.equal(SNP_STANDARDS.length, 8);
