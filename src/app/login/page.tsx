@@ -35,14 +35,19 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-100 px-4">
-      <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
-        <div className="mb-6">
-          <h1 className="text-2xl font-bold text-slate-900">RKAS SMA Multi-User</h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Masuk sebagai Operator ARKAS, Bendahara, atau Kepala Sekolah.
-          </p>
-        </div>
+    <div className="flex min-h-screen items-center justify-center bg-[#f7f8fa] px-4 py-8">
+      <div className="w-full max-w-md overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div className="h-1.5 w-full bg-blue-700" aria-hidden="true" />
+        <div className="p-8">
+          <div className="mb-6">
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-blue-700">
+              <span>Sistem Perencanaan Anggaran Sekolah</span>
+            </div>
+            <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900">RKAS SMA Multi-User</h1>
+            <p className="mt-1 text-sm text-slate-600">
+              Masuk sebagai Operator ARKAS, Bendahara, atau Kepala Sekolah untuk menyusun dan mengesahkan RKAS 1 tahun.
+            </p>
+          </div>
 
         {error && (
           <div
@@ -94,11 +99,12 @@ export default function LoginPage() {
             type="submit"
             data-testid="login-submit"
             disabled={loading}
-            className="w-full rounded-lg bg-blue-700 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-1 disabled:opacity-50"
+            className="w-full rounded-md bg-blue-700 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50"
           >
             {loading ? "Memproses..." : "Masuk"}
           </button>
         </form>
+        </div>
       </div>
     </div>
   );

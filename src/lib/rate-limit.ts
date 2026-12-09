@@ -9,7 +9,7 @@ const buckets = new Map<string, Bucket>();
 export function checkRateLimit(
   key: string,
   maxAttempts: number = 5,
-  windowMs: number = 15 * 60 * 1000,
+  _windowMs: number = 15 * 60 * 1000,
   now: number = Date.now()
 ): { allowed: boolean; retryAfterSec: number } {
   const b = buckets.get(key);

@@ -138,22 +138,22 @@ export default function PaguPage() {
       </div>
 
       {error && (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700">
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700">
           {error}
         </div>
       )}
 
-      <div className="rounded-xl border border-slate-200 bg-white overflow-x-auto">
+      <div className="rounded-lg border border-slate-200 bg-white overflow-x-auto">
         <table className="w-full text-left text-sm">
-          <thead className="bg-slate-50 text-xs text-slate-600">
+          <thead className="bg-slate-50 text-xs text-slate-700">
             <tr>
-              <th className="px-4 py-3">Sumber Dana</th>
-              <th className="px-4 py-3 text-right">Pagu Tahap 1 (Jan–Jun)</th>
-              <th className="px-4 py-3 text-right">Pagu Tahap 2 (Jul–Des)</th>
-              <th className="px-4 py-3 text-right">Total Pagu</th>
-              <th className="px-4 py-3 text-right">Teranggarkan</th>
-              <th className="px-4 py-3 text-right">Sisa Pagu</th>
-              {editable && <th className="px-4 py-3 text-right">Aksi</th>}
+              <th scope="col" className="px-4 py-3">Sumber Dana</th>
+              <th scope="col" className="px-4 py-3 text-right">Pagu Tahap 1 (Jan–Jun)</th>
+              <th scope="col" className="px-4 py-3 text-right">Pagu Tahap 2 (Jul–Des)</th>
+              <th scope="col" className="px-4 py-3 text-right">Total Pagu</th>
+              <th scope="col" className="px-4 py-3 text-right">Teranggarkan</th>
+              <th scope="col" className="px-4 py-3 text-right">Sisa Pagu</th>
+              {editable && <th scope="col" className="px-4 py-3 text-right">Aksi</th>}
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
@@ -164,26 +164,26 @@ export default function PaguPage() {
                 <tr key={src.id} className="hover:bg-slate-50">
                   <td className="px-4 py-3">
                     <div className="font-semibold text-slate-900">{src.name}</div>
-                    {src.notes && <div className="text-xs text-slate-500">{src.notes}</div>}
+                    {src.notes && <div className="text-xs text-slate-600">{src.notes}</div>}
                   </td>
                   <td className="px-4 py-3 text-right">{formatRupiah(src.paguTahap1)}</td>
                   <td className="px-4 py-3 text-right">{formatRupiah(src.paguTahap2)}</td>
                   <td className="px-4 py-3 text-right font-semibold">{formatRupiah(sum.paguTotal)}</td>
                   <td className="px-4 py-3 text-right text-blue-700">{formatRupiah(sum.usedTotal)}</td>
-                  <td className={`px-4 py-3 text-right font-semibold ${sum.isOverTotal ? "text-red-600" : "text-emerald-700"}`}>
+                  <td className={`px-4 py-3 text-right font-semibold ${sum.isOverTotal ? "text-red-700" : "text-emerald-700"}`}>
                     {formatRupiah(sum.remainingTotal)}
                   </td>
                   {editable && (
                     <td className="px-4 py-3 text-right whitespace-nowrap">
                       <button
                         onClick={() => openEdit(src)}
-                        className="mr-2 text-xs font-semibold text-blue-700 hover:underline"
+                        className="mr-3 text-xs font-semibold text-blue-700 hover:underline"
                       >
                         Ubah
                       </button>
                       <button
                         onClick={() => handleDelete(src)}
-                        className="text-xs font-semibold text-red-600 hover:underline"
+                        className="text-xs font-semibold text-red-700 hover:underline"
                       >
                         Hapus
                       </button>
@@ -193,62 +193,109 @@ export default function PaguPage() {
               );
             })}
           </tbody>
+          <tfoot className="border-t-2 border-slate-200 bg-slate-50 font-semibold text-slate-900">
+            {(() => {
+              const totals = activeYear.fundingSources.reduce(
+                (acc, src) => {
+                  const items = activeYear.rkasItems.filter((i) => i.fundingSourceId === src.id);
+                  const sum = computeFundingSummary(src, items);
+                  return {
+                    t1: acc.t1 + src.paguTahap1,
+                    t2: acc.t2 + src.paguTahap2,
+                    pagu: acc.pagu + sum.paguTotal,
+                    used: acc.used + sum.usedTotal,
+                    rem: acc.rem + sum.remainingTotal,
+                  };
+                },
+                { t1: 0, t2: 0, pagu: 0, used: 0, rem: 0 }
+              );
+              return (
+                <tr>
+                  <td className="px-4 py-3">Total Semua Sumber Dana</td>
+                  <td className="px-4 py-3 text-right">{formatRupiah(totals.t1)}</td>
+                  <td className="px-4 py-3 text-right">{formatRupiah(totals.t2)}</td>
+                  <td className="px-4 py-3 text-right">{formatRupiah(totals.pagu)}</td>
+                  <td className="px-4 py-3 text-right text-blue-700">{formatRupiah(totals.used)}</td>
+                  <td className={`px-4 py-3 text-right ${totals.rem < 0 ? "text-red-700" : "text-emerald-700"}`}>
+                    {formatRupiah(totals.rem)}
+                  </td>
+                  {editable && <td className="px-4 py-3" />}
+                </tr>
+              );
+            })()}
+          </tfoot>
         </table>
       </div>
 
-      {/* Edit / Add Modal */}
       {(editing || showAdd) && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
-          <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-lg">
-            <h3 className="text-lg font-bold text-slate-900">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="pagu-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 px-4"
+        >
+          <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-xl">
+            <h3 id="pagu-modal-title" className="text-lg font-bold text-slate-900">
               {editing ? `Ubah Pagu — ${editing.name}` : "Tambah Sumber Dana Baru"}
             </h3>
             <form onSubmit={editing ? handleSaveEdit : handleAddSource} className="mt-4 space-y-3">
               <div>
-                <label className="block text-xs font-medium text-slate-700">Nama Sumber Dana</label>
+                <label htmlFor="pagu-name" className="block text-xs font-medium text-slate-700">
+                  Nama Sumber Dana
+                </label>
                 <input
+                  id="pagu-name"
                   type="text"
                   required
                   value={formName}
                   onChange={(e) => setFormName(e.target.value)}
                   placeholder="Mis. BOSP Reguler / Hibah Provinsi"
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-700">Pagu Tahap 1 (Rp)</label>
+                  <label htmlFor="pagu-t1" className="block text-xs font-medium text-slate-700">
+                    Pagu Tahap 1 (Rp)
+                  </label>
                   <input
+                    id="pagu-t1"
                     type="number"
                     min={0}
                     step={1}
                     required
                     value={formT1}
                     onChange={(e) => setFormT1(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm tabular-nums"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700">Pagu Tahap 2 (Rp)</label>
+                  <label htmlFor="pagu-t2" className="block text-xs font-medium text-slate-700">
+                    Pagu Tahap 2 (Rp)
+                  </label>
                   <input
+                    id="pagu-t2"
                     type="number"
                     min={0}
                     step={1}
                     required
                     value={formT2}
                     onChange={(e) => setFormT2(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm tabular-nums"
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-700">Keterangan</label>
+                <label htmlFor="pagu-notes" className="block text-xs font-medium text-slate-700">
+                  Keterangan
+                </label>
                 <input
+                  id="pagu-notes"
                   type="text"
                   value={formNotes}
                   onChange={(e) => setFormNotes(e.target.value)}
                   placeholder="Mis. 600 siswa x Rp 1.500.000"
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
                 />
               </div>
               <div className="flex justify-end gap-2 pt-2">
@@ -258,13 +305,13 @@ export default function PaguPage() {
                     setEditing(null);
                     setShowAdd(false);
                   }}
-                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm"
+                  className="rounded-md border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
-                  className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white"
+                  className="rounded-md bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800"
                 >
                   Simpan
                 </button>
