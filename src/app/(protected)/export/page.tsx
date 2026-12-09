@@ -17,15 +17,24 @@ const SOURCE_REVENUE_CODE: Record<string, string> = {
 export default function ExportPage() {
   const { years, setSelectedYearId: setSelectedId, activeYear, loading } = useFiscalYears();
   const [filterSource, setFilterSource] = useState("ALL");
+  const [hideEmptySources, setHideEmptySources] = useState(true);
 
   if (loading || !activeYear) {
     return <div className="py-12 text-center text-sm text-[#646C84]">Memuat pratinjau Kertas Kerja...</div>;
   }
 
-  const visibleSources =
+  const baseSources =
     filterSource === "ALL"
       ? activeYear.fundingSources
       : activeYear.fundingSources.filter((s) => s.id === Number(filterSource));
+
+  const visibleSources = hideEmptySources
+    ? baseSources.filter(
+        (s) =>
+          s.paguTahap1 + s.paguTahap2 > 0 ||
+          activeYear.rkasItems.some((i) => i.fundingSourceId === s.id)
+      )
+    : baseSources;
 
   const visibleItems =
     filterSource === "ALL"
@@ -77,6 +86,16 @@ export default function ExportPage() {
               </option>
             ))}
           </select>
+
+          <label className="flex items-center gap-1.5 rounded-full border border-[#DCE3F2] bg-white px-3 py-2 text-xs font-medium text-[#1A1D2B] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={hideEmptySources}
+              onChange={(e) => setHideEmptySources(e.target.checked)}
+              className="accent-[#4F67E8]"
+            />
+            Sembunyikan dana kosong
+          </label>
 
           <a
             data-testid="export-excel-link"
@@ -147,17 +166,25 @@ export default function ExportPage() {
                 </tr>
               </thead>
               <tbody>
-                {visibleSources.map((src, idx) => (
-                  <tr key={src.id}>
-                    <td className="border border-black px-2 py-1 text-center font-mono text-[11px]">
-                      {SOURCE_REVENUE_CODE[src.code] ?? `4.3.9.0${idx + 1}.`}
-                    </td>
-                    <td className="border border-black px-3 py-1">{src.name}</td>
-                    <td className="border border-black px-3 py-1 text-right">
-                      {formatArkasNumber(src.paguTahap1 + src.paguTahap2)}
+                {visibleSources.length === 0 ? (
+                  <tr>
+                    <td colSpan={3} className="border border-black px-3 py-2 text-center text-slate-500">
+                      Belum ada sumber dana terisi.
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  visibleSources.map((src, idx) => (
+                    <tr key={src.id}>
+                      <td className="border border-black px-2 py-1 text-center font-mono text-[11px]">
+                        {SOURCE_REVENUE_CODE[src.code] ?? `4.3.9.0${idx + 1}.`}
+                      </td>
+                      <td className="border border-black px-3 py-1">{src.name}</td>
+                      <td className="border border-black px-3 py-1 text-right">
+                        {formatArkasNumber(src.paguTahap1 + src.paguTahap2)}
+                      </td>
+                    </tr>
+                  ))
+                )}
                 <tr className="font-bold">
                   <td colSpan={2} className="border border-black px-3 py-1.5">
                     Total Penerimaan
