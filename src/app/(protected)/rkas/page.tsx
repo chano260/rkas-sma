@@ -23,6 +23,28 @@ const MONTH_KEYS: MonthKey[] = [
   "m1", "m2", "m3", "m4", "m5", "m6", "m7", "m8", "m9", "m10", "m11", "m12",
 ];
 
+interface CatalogItemDto {
+  id: number;
+  externalId: string;
+  type: "BARANG_JASA" | "MODAL";
+  accountCode: string;
+  name: string;
+  unit: string;
+  price: number;
+  minPrice: number;
+  maxPrice: number;
+  spendCode: string;
+  category: string;
+}
+
+interface CatalogCounts {
+  total: number;
+  barangJasa: number;
+  modal: number;
+}
+
+const MAX_SAFE_UNIT_PRICE = 2_000_000_000;
+
 interface ItemFormState {
   fundingSourceId: number;
   snpCode: number;
@@ -72,6 +94,16 @@ export default function RkasPage() {
   const [form, setForm] = useState<ItemFormState>(() => emptyForm(0));
   const [refSearch, setRefSearch] = useState("");
 
+  // SSH Barang Jasa & Modal catalog
+  const [catalogSearch, setCatalogSearch] = useState("");
+  const [catalogType, setCatalogType] = useState<"ALL" | "BARANG_JASA" | "MODAL">("ALL");
+  const [catalogItems, setCatalogItems] = useState<CatalogItemDto[]>([]);
+  const [catalogCounts, setCatalogCounts] = useState<CatalogCounts>({ total: 0, barangJasa: 0, modal: 0 });
+  const [catalogLoading, setCatalogLoading] = useState(false);
+  const [selectedCatalog, setSelectedCatalog] = useState<CatalogItemDto | null>(null);
+  const [importingCatalog, setImportingCatalog] = useState(false);
+  const [notice, setNotice] = useState("");
+
   // Review note modal
   const [reviewItem, setReviewItem] = useState<RkasItemDto | null>(null);
   const [reviewText, setReviewText] = useState("");
@@ -100,6 +132,65 @@ export default function RkasPage() {
     loadData();
   }, [loadData]);
 
+  useEffect(() => {
+    if (!modalOpen) return;
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      setCatalogLoading(true);
+      try {
+        const params = new URLSearchParams({ type: catalogType });
+        if (catalogSearch.trim()) params.set("q", catalogSearch.trim());
+        const res = await fetch(`/api/catalog?${params.toString()}`);
+        if (res.ok && !cancelled) {
+          const data = await res.json();
+          setCatalogItems(data.items ?? []);
+          if (data.counts) setCatalogCounts(data.counts);
+        }
+      } finally {
+        if (!cancelled) setCatalogLoading(false);
+      }
+    }, 200);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [modalOpen, catalogSearch, catalogType]);
+
+  async function handleImportCatalog(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setError("");
+    setNotice("");
+    setImportingCatalog(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch("/api/catalog/import", { method: "POST", body: fd });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Gagal mengimpor file SSH");
+        return;
+      }
+      const label = data.type === "MODAL" ? "Barang Modal" : "Barang & Jasa";
+      setNotice(`Berhasil mengimpor ${Number(data.imported).toLocaleString("id-ID")} item referensi ${label}.`);
+    } finally {
+      setImportingCatalog(false);
+    }
+  }
+
+  function applyCatalogItem(item: CatalogItemDto) {
+    setSelectedCatalog(item);
+    setForm((prev) => ({
+      ...prev,
+      accountCode: item.accountCode || prev.accountCode,
+      accountName: item.category || (item.type === "MODAL" ? "Belanja Modal" : "Belanja Barang dan Jasa"),
+      description: item.name,
+      unit: item.unit || prev.unit,
+      unitPrice: Math.min(Math.max(0, Math.round(item.price)), MAX_SAFE_UNIT_PRICE),
+    }));
+  }
+
   const activeYear = years.find((y) => y.id === selectedYearId) ?? years[0] ?? null;
   const editable = Boolean(user && activeYear && canEditBudget(user.role, activeYear.status));
   const reviewable = Boolean(user && activeYear && canReviewItem(user.role, activeYear.status));
@@ -111,6 +202,9 @@ export default function RkasPage() {
     setEditingItemId(null);
     setForm(emptyForm(defaultSrc));
     setRefSearch("");
+    setCatalogSearch("");
+    setCatalogType("ALL");
+    setSelectedCatalog(null);
     setError("");
     setModalOpen(true);
   }
@@ -140,6 +234,9 @@ export default function RkasPage() {
       m7: item.m7, m8: item.m8, m9: item.m9, m10: item.m10, m11: item.m11, m12: item.m12,
     });
     setRefSearch("");
+    setCatalogSearch("");
+    setCatalogType("ALL");
+    setSelectedCatalog(null);
     setError("");
     setModalOpen(true);
   }
@@ -248,6 +345,19 @@ export default function RkasPage() {
             ))}
           </select>
 
+          {user?.role === "OPERATOR" && (
+            <label className="cursor-pointer rounded-lg border border-emerald-600 bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-100">
+              {importingCatalog ? "Mengimpor SSH..." : "Import SSH (.xlsx)"}
+              <input
+                type="file"
+                accept=".xlsx,.xls"
+                disabled={importingCatalog}
+                onChange={handleImportCatalog}
+                className="hidden"
+              />
+            </label>
+          )}
+
           {editable && (
             <button
               onClick={openNewModal}
@@ -304,6 +414,12 @@ export default function RkasPage() {
           Hanya yang ada catatan revisi
         </label>
       </div>
+
+      {notice && (
+        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800">
+          {notice}
+        </div>
+      )}
 
       {error && (
         <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700">
@@ -558,6 +674,103 @@ export default function RkasPage() {
                     className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
                   />
                 </div>
+              </div>
+
+              {/* Referensi Barang Jasa & Modal (SSH MARKAS/ARKAS) */}
+              <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                  <label className="text-xs font-semibold text-emerald-900">
+                    Pilih Referensi Barang Jasa & Modal (SSH — {catalogCounts.total.toLocaleString("id-ID")} item)
+                  </label>
+                  <div className="flex items-center gap-1 text-[11px]">
+                    {(
+                      [
+                        { key: "ALL", label: "Semua" },
+                        { key: "BARANG_JASA", label: `Barang & Jasa (${catalogCounts.barangJasa.toLocaleString("id-ID")})` },
+                        { key: "MODAL", label: `Modal (${catalogCounts.modal.toLocaleString("id-ID")})` },
+                      ] as const
+                    ).map((tab) => (
+                      <button
+                        key={tab.key}
+                        type="button"
+                        onClick={() => setCatalogType(tab.key)}
+                        className={`rounded px-2 py-0.5 font-medium transition ${
+                          catalogType === tab.key
+                            ? "bg-emerald-700 text-white"
+                            : "bg-white text-emerald-800 border border-emerald-200 hover:bg-emerald-100"
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <input
+                  type="text"
+                  value={catalogSearch}
+                  onChange={(e) => setCatalogSearch(e.target.value)}
+                  placeholder="Cari nama barang/jasa/modal, kode rekening (mis. 5.1.02 atau 5.2.02), atau kategori..."
+                  className="w-full rounded-lg border border-emerald-200 bg-white px-3 py-1.5 text-xs focus:border-emerald-600 focus:outline-none"
+                />
+                <div className="mt-2 max-h-36 overflow-y-auto rounded-lg border border-slate-200 bg-white divide-y divide-slate-100">
+                  {catalogLoading ? (
+                    <div className="px-3 py-2 text-xs text-slate-500">Mencari referensi SSH...</div>
+                  ) : catalogItems.length === 0 ? (
+                    <div className="px-3 py-2 text-xs text-slate-500">
+                      Tidak ada item SSH cocok. Anda tetap bisa mengisi rekening & uraian secara manual.
+                    </div>
+                  ) : (
+                    catalogItems.map((item) => {
+                      const selected = selectedCatalog?.id === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => applyCatalogItem(item)}
+                          className={`w-full text-left px-3 py-1.5 text-xs hover:bg-emerald-50 transition ${
+                            selected ? "bg-emerald-100/70" : ""
+                          }`}
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <span
+                                className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                                  item.type === "MODAL"
+                                    ? "bg-purple-100 text-purple-800"
+                                    : "bg-emerald-100 text-emerald-800"
+                                }`}
+                              >
+                                {item.type === "MODAL" ? "MODAL" : "BARANG/JASA"}
+                              </span>
+                              <span className="font-mono text-[11px] text-slate-700">{item.accountCode || "-"}</span>
+                              <span className="text-[10px] text-slate-500 truncate">{item.category}</span>
+                            </div>
+                            <span className="font-semibold text-emerald-800 whitespace-nowrap">
+                              {formatRupiah(item.price)} / {item.unit}
+                            </span>
+                          </div>
+                          <div className="text-slate-900 mt-0.5">{item.name}</div>
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
+                {selectedCatalog && (
+                  <div className="mt-1.5 text-[11px] text-emerald-900">
+                    Batas SSH: <strong>{formatRupiah(selectedCatalog.minPrice)}</strong> –{" "}
+                    <strong>{formatRupiah(selectedCatalog.maxPrice)}</strong>
+                    {selectedCatalog.price > MAX_SAFE_UNIT_PRICE && (
+                      <span className="ml-2 text-amber-700 font-medium">
+                        (Harga standar melebihi Rp 2 M, dibatasi ke Rp 2 M — silakan sesuaikan manual)
+                      </span>
+                    )}
+                    {selectedCatalog.maxPrice > 0 && form.unitPrice > selectedCatalog.maxPrice && (
+                      <span className="ml-2 text-red-700 font-semibold">
+                        ⚠ Harga satuan melebihi harga maksimal SSH!
+                      </span>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">

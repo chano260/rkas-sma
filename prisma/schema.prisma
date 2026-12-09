@@ -90,3 +90,21 @@ model StatusLog {
   note         String     @default("")
   createdAt    DateTime   @default(now())
 }
+
+model CatalogItem {
+  id          Int    @id @default(autoincrement())
+  externalId  String @unique
+  type        String // BARANG_JASA | MODAL
+  accountCode String
+  name        String
+  unit        String
+  price       BigInt @default(0)
+  minPrice    BigInt @default(0)
+  maxPrice    BigInt @default(0)
+  spendCode   String @default("")
+  category    String @default("")
+
+  @@index([type])
+  @@index([accountCode])
+  @@index([name])
+}
