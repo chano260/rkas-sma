@@ -8,9 +8,9 @@ import {
   canEditBudget,
   canReviewItem,
   canToggleArkasSync,
-  computeItemTotals,
   formatRupiah,
 } from "@/lib/rkas-rules";
+import { buildArkasWorksheet, formatArkasNumber } from "@/lib/arkas-worksheet";
 import { useFiscalYears } from "@/lib/use-fiscal-years";
 import {
   MONTH_KEYS,
@@ -169,7 +169,7 @@ export default function RkasPage() {
   }
 
   if (loading || !activeYear) {
-    return <div className="py-12 text-center text-sm text-slate-600">Memuat kertas kerja RKAS...</div>;
+    return <div className="py-12 text-center text-sm text-[#646C84]">Memuat kertas kerja RKAS...</div>;
   }
 
   const sourceMap = new Map(activeYear.fundingSources.map((s) => [s.id, s.name]));
@@ -185,16 +185,18 @@ export default function RkasPage() {
     return true;
   });
 
-  const filteredTotal = filteredItems.reduce((acc, i) => acc + computeItemTotals(i).totalAnnual, 0);
+  const worksheet = buildArkasWorksheet(filteredItems);
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Kertas Kerja RKAS 1 Tahun — {activeYear.year}</h1>
-          <p className="text-sm text-slate-600 tabular-nums">
-            Status: <strong>{STATUS_LABELS[activeYear.status]}</strong> · {filteredItems.length} item ditampilkan · Total:{" "}
-            <strong>{formatRupiah(filteredTotal)}</strong>
+          <h1 className="text-xl sm:text-2xl font-bold text-[#1A1D2B]">
+            Kertas Kerja RKAS Per Tahap — {activeYear.year}
+          </h1>
+          <p className="text-sm text-[#646C84] tabular-nums">
+            Status: <strong className="text-[#1A1D2B]">{STATUS_LABELS[activeYear.status]}</strong> · {filteredItems.length} rincian · Jumlah:{" "}
+            <strong className="text-[#1A1D2B]">{formatRupiah(worksheet.grandTotal)}</strong>
           </p>
         </div>
 
@@ -241,12 +243,13 @@ export default function RkasPage() {
         </div>
       </div>
 
+      {/* Filter Bar */}
       <div className="card-surface flex flex-wrap items-center gap-3 p-3.5 animate-fade-up">
         <select
           aria-label="Filter Sumber Dana"
           value={filterSource}
           onChange={(e) => setFilterSource(e.target.value)}
-          className="rounded-md border border-slate-300 px-3 py-1.5 text-sm"
+          className="rounded-xl border border-[#DCE3F2] bg-white px-3 py-1.5 text-xs font-medium text-[#1A1D2B]"
         >
           <option value="ALL">Semua Sumber Dana</option>
           {activeYear.fundingSources.map((s) => (
@@ -260,7 +263,7 @@ export default function RkasPage() {
           aria-label="Filter 8 SNP"
           value={filterSnp}
           onChange={(e) => setFilterSnp(e.target.value)}
-          className="rounded-md border border-slate-300 px-3 py-1.5 text-sm"
+          className="rounded-xl border border-[#DCE3F2] bg-white px-3 py-1.5 text-xs font-medium text-[#1A1D2B]"
         >
           <option value="ALL">Semua 8 SNP</option>
           {SNP_STANDARDS.map((s) => (
@@ -275,11 +278,11 @@ export default function RkasPage() {
           data-testid="rkas-search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Cari kode / kegiatan / uraian..."
-          className="flex-1 min-w-[200px] rounded-md border border-slate-300 px-3 py-1.5 text-sm"
+          placeholder="Cari kode program / rekening / uraian..."
+          className="flex-1 min-w-[200px] rounded-xl border border-[#DCE3F2] bg-[#F7F9FD] px-3 py-1.5 text-xs"
         />
 
-        <label className="flex items-center gap-1.5 text-xs font-medium text-slate-700">
+        <label className="flex items-center gap-1.5 text-xs font-medium text-[#646C84]">
           <input
             type="checkbox"
             checked={filterOnlyNotes}
@@ -289,11 +292,28 @@ export default function RkasPage() {
         </label>
       </div>
 
+      {/* Legend Warna Hirarki ARKAS 4 */}
+      <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#646C84] px-1">
+        <span className="font-semibold text-[#1A1D2B]">Format Kertas Kerja ARKAS 4:</span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-3 w-4 rounded-xs border border-slate-400 bg-[#FDE2E2]" /> Standar (SNP)
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-3 w-4 rounded-xs border border-slate-400 bg-[#DCFCE7]" /> Sub-Program
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-3 w-4 rounded-xs border border-slate-400 bg-[#FEF9C3]" /> Kegiatan
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-3 w-4 rounded-xs border border-slate-400 bg-white" /> Rincian Belanja
+        </span>
+      </div>
+
       {notice && (
         <div
           role="alert"
           data-testid="rkas-notice"
-          className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800"
+          className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800"
         >
           {notice}
         </div>
@@ -303,86 +323,144 @@ export default function RkasPage() {
         <div
           role="alert"
           data-testid="rkas-error"
-          className="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700"
+          className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700"
         >
           {error}
         </div>
       )}
 
-      <div className="card-surface overflow-x-auto animate-fade-up">
-        <table className="w-full text-left text-xs">
-          <thead className="bg-slate-50 text-slate-700">
-            <tr>
-              <th scope="col" className="px-3 py-2.5">Sumber Dana & SNP</th>
-              <th scope="col" className="px-3 py-2.5">Kegiatan & Rekening</th>
-              <th scope="col" className="px-3 py-2.5">Uraian</th>
-              <th scope="col" className="px-3 py-2.5 text-right">Vol × Harga</th>
-              <th scope="col" className="px-3 py-2.5 text-right">Tahap 1</th>
-              <th scope="col" className="px-3 py-2.5 text-right">Tahap 2</th>
-              <th scope="col" className="px-3 py-2.5 text-right">Total 1 Tahun</th>
-              <th scope="col" className="px-3 py-2.5">Catatan Revisi</th>
-              <th scope="col" className="px-3 py-2.5 text-center">ARKAS 4</th>
-              <th scope="col" className="px-3 py-2.5 text-right">Aksi</th>
+      {/* Official ARKAS 4 Hierarchical Worksheet Table */}
+      <div className="card-surface overflow-x-auto animate-fade-up p-3 sm:p-4">
+        <table className="w-full border-collapse border border-slate-800 text-[12px] text-slate-900">
+          <thead>
+            <tr className="bg-slate-100 text-center font-bold">
+              <th scope="col" rowSpan={2} className="border border-slate-800 px-2 py-2 w-11">
+                No.<br />Urut
+              </th>
+              <th scope="col" rowSpan={2} className="border border-slate-800 px-2 py-2 w-28">
+                Kode<br />Rekening
+              </th>
+              <th scope="col" rowSpan={2} className="border border-slate-800 px-2 py-2 w-20">
+                Kode<br />Program
+              </th>
+              <th scope="col" rowSpan={2} className="border border-slate-800 px-3 py-2 min-w-[240px]">
+                Uraian
+              </th>
+              <th scope="col" colSpan={3} className="border border-slate-800 px-2 py-1.5">
+                Rincian Perhitungan
+              </th>
+              <th scope="col" rowSpan={2} className="border border-slate-800 px-2.5 py-2 w-28">
+                Jumlah
+              </th>
+              <th scope="col" colSpan={2} className="border border-slate-800 px-2 py-1.5">
+                Tahap
+              </th>
+              <th scope="col" rowSpan={2} className="border border-slate-800 px-2 py-2 w-32">
+                Catatan
+              </th>
+              <th scope="col" rowSpan={2} className="border border-slate-800 px-2 py-2 w-14">
+                ARKAS<br />4
+              </th>
+              <th scope="col" rowSpan={2} className="border border-slate-800 px-2 py-2 w-20">
+                Aksi
+              </th>
+            </tr>
+            <tr className="bg-slate-100 text-center font-bold">
+              <th scope="col" className="border border-slate-800 px-2 py-1 w-14">Volume</th>
+              <th scope="col" className="border border-slate-800 px-2 py-1 w-20">Satuan</th>
+              <th scope="col" className="border border-slate-800 px-2 py-1 w-24">Tarif Harga</th>
+              <th scope="col" className="border border-slate-800 px-2 py-1 w-24">1</th>
+              <th scope="col" className="border border-slate-800 px-2 py-1 w-24">2</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
-            {filteredItems.length === 0 ? (
+          <tbody>
+            {worksheet.rows.length === 0 ? (
               <tr>
-                <td colSpan={10} className="px-4 py-8 text-center text-slate-600">
+                <td colSpan={13} className="border border-slate-800 px-4 py-8 text-center text-slate-600">
                   Belum ada rincian kegiatan sesuai filter.
                   {editable && " Klik '+ Tambah Kegiatan' atau ubah filter untuk melihat data lain."}
                 </td>
               </tr>
             ) : (
-              filteredItems.map((item) => {
-                const t = computeItemTotals(item);
+              worksheet.rows.map((row) => {
+                if (row.kind === "snp" || row.kind === "subprogram" || row.kind === "activity") {
+                  const bgClass =
+                    row.kind === "snp"
+                      ? "bg-[#FDE2E2]"
+                      : row.kind === "subprogram"
+                      ? "bg-[#DCFCE7]"
+                      : "bg-[#FEF9C3]";
+                  return (
+                    <tr key={`${row.kind}-${row.rowNo}`} className={`${bgClass} font-bold`}>
+                      <td className="border border-slate-800 px-2 py-1.5 text-center">{row.rowNo}.</td>
+                      <td className="border border-slate-800 px-2 py-1.5" />
+                      <td className="border border-slate-800 px-2 py-1.5 font-mono text-[11px] whitespace-nowrap">
+                        {row.programCode}
+                      </td>
+                      <td className="border border-slate-800 px-3 py-1.5">{row.label}</td>
+                      <td className="border border-slate-800 px-2 py-1.5" />
+                      <td className="border border-slate-800 px-2 py-1.5" />
+                      <td className="border border-slate-800 px-2 py-1.5" />
+                      <td className="border border-slate-800 px-2.5 py-1.5 text-right whitespace-nowrap">
+                        {formatArkasNumber(row.total)}
+                      </td>
+                      <td className="border border-slate-800 px-2 py-1.5 text-right whitespace-nowrap">
+                        {formatArkasNumber(row.tahap1)}
+                      </td>
+                      <td className="border border-slate-800 px-2 py-1.5 text-right whitespace-nowrap">
+                        {formatArkasNumber(row.tahap2)}
+                      </td>
+                      <td className="border border-slate-800 px-2 py-1.5" colSpan={3} />
+                    </tr>
+                  );
+                }
+
+                const { item } = row;
                 return (
-                  <tr key={item.id} className="hover:bg-slate-50 align-top">
-                    <td className="px-3 py-2.5 whitespace-nowrap">
-                      <div className="font-semibold text-slate-900">
-                        {sourceMap.get(item.fundingSourceId) ?? "-"}
-                      </div>
-                      <div className="text-[11px] text-slate-600">SNP {item.snpCode}</div>
+                  <tr key={`item-${item.id}`} className="bg-white hover:bg-[#F7F9FD] align-top">
+                    <td className="border border-slate-800 px-2 py-1.5 text-center">{row.rowNo}.</td>
+                    <td className="border border-slate-800 px-2 py-1.5 font-mono text-[11px] break-all">
+                      {row.accountCode}
                     </td>
-                    <td className="px-3 py-2.5 max-w-[220px]">
-                      <div className="font-medium text-slate-900">
-                        <span className="font-mono text-[11px] text-blue-700">{item.activityCode}</span>{" "}
-                        {item.activityName}
-                      </div>
-                      <div className="text-[11px] text-slate-600 mt-0.5">
-                        <span className="font-mono">{item.accountCode}</span> {item.accountName}
-                      </div>
+                    <td className="border border-slate-800 px-2 py-1.5 font-mono text-[11px] whitespace-nowrap">
+                      {row.programCode}
                     </td>
-                    <td className="px-3 py-2.5 max-w-[200px]">
-                      <div className="text-slate-900">{item.description}</div>
+                    <td className="border border-slate-800 px-3 py-1.5">
+                      <div className="text-slate-900">{row.description}</div>
                       <div className="text-[10px] text-slate-500 mt-0.5">
+                        {sourceMap.get(item.fundingSourceId) ?? "-"} ·{" "}
                         {MONTH_KEYS.map((k, idx) => (item[k] > 0 ? `${MONTH_LABELS[idx]}:${item[k]}` : null))
                           .filter(Boolean)
                           .join(" · ")}
                       </div>
                     </td>
-                    <td className="px-3 py-2.5 text-right whitespace-nowrap">
-                      <div>
-                        {t.totalVol} {item.unit}
-                      </div>
-                      <div className="text-[11px] text-slate-600">× {formatRupiah(item.unitPrice)}</div>
+                    <td className="border border-slate-800 px-2 py-1.5 text-right whitespace-nowrap">
+                      {formatArkasNumber(row.volume)}
                     </td>
-                    <td className="px-3 py-2.5 text-right whitespace-nowrap">{formatRupiah(t.totalTahap1)}</td>
-                    <td className="px-3 py-2.5 text-right whitespace-nowrap">{formatRupiah(t.totalTahap2)}</td>
-                    <td className="px-3 py-2.5 text-right font-semibold text-slate-900 whitespace-nowrap">
-                      {formatRupiah(t.totalAnnual)}
+                    <td className="border border-slate-800 px-2 py-1.5">{row.unit}</td>
+                    <td className="border border-slate-800 px-2 py-1.5 text-right whitespace-nowrap">
+                      {formatArkasNumber(row.unitPrice)}
                     </td>
-                    <td className="px-3 py-2.5 max-w-[180px]">
+                    <td className="border border-slate-800 px-2.5 py-1.5 text-right whitespace-nowrap">
+                      {formatArkasNumber(row.total)}
+                    </td>
+                    <td className="border border-slate-800 px-2 py-1.5 text-right whitespace-nowrap">
+                      {formatArkasNumber(row.tahap1)}
+                    </td>
+                    <td className="border border-slate-800 px-2 py-1.5 text-right whitespace-nowrap">
+                      {formatArkasNumber(row.tahap2)}
+                    </td>
+                    <td className="border border-slate-800 px-2 py-1.5 max-w-[160px]">
                       {item.reviewNote ? (
-                        <div className="rounded bg-amber-50 border border-amber-200 px-2 py-1 text-[11px] text-amber-900">
+                        <div className="rounded bg-amber-50 border border-amber-200 px-1.5 py-0.5 text-[10px] text-amber-900">
                           <div>{item.reviewNote}</div>
-                          {item.reviewBy && <div className="text-[10px] text-amber-700 mt-0.5">— {item.reviewBy}</div>}
+                          {item.reviewBy && <div className="text-[9px] text-amber-700">— {item.reviewBy}</div>}
                         </div>
                       ) : (
-                        <span className="text-slate-400">-</span>
+                        <span className="text-slate-300">-</span>
                       )}
                     </td>
-                    <td className="px-3 py-2.5 text-center">
+                    <td className="border border-slate-800 px-2 py-1.5 text-center">
                       <input
                         type="checkbox"
                         aria-label={`Status salin ARKAS 4 untuk ${item.description}`}
@@ -397,12 +475,12 @@ export default function RkasPage() {
                         className="h-4 w-4 accent-emerald-600"
                       />
                     </td>
-                    <td className="px-3 py-2.5 text-right whitespace-nowrap space-x-2">
+                    <td className="border border-slate-800 px-2 py-1.5 text-center whitespace-nowrap space-x-1.5">
                       {editable && (
                         <>
                           <button
                             onClick={() => openEditModal(item)}
-                            className="font-semibold text-blue-700 hover:underline"
+                            className="font-semibold text-[#2D3C8E] hover:underline"
                           >
                             Edit
                           </button>
@@ -431,6 +509,25 @@ export default function RkasPage() {
               })
             )}
           </tbody>
+          {worksheet.rows.length > 0 && (
+            <tfoot>
+              <tr className="bg-slate-100 font-bold">
+                <td colSpan={7} className="border border-slate-800 px-3 py-2 text-center">
+                  Jumlah
+                </td>
+                <td className="border border-slate-800 px-2.5 py-2 text-right whitespace-nowrap">
+                  {formatArkasNumber(worksheet.grandTotal)}
+                </td>
+                <td className="border border-slate-800 px-2 py-2 text-right whitespace-nowrap">
+                  {formatArkasNumber(worksheet.grandTahap1)}
+                </td>
+                <td className="border border-slate-800 px-2 py-2 text-right whitespace-nowrap">
+                  {formatArkasNumber(worksheet.grandTahap2)}
+                </td>
+                <td colSpan={3} className="border border-slate-800 px-2 py-2" />
+              </tr>
+            </tfoot>
+          )}
         </table>
       </div>
 
@@ -449,13 +546,13 @@ export default function RkasPage() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="review-modal-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1A1D2B]/50 p-4"
         >
-          <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-xl">
-            <h3 id="review-modal-title" className="text-lg font-bold text-slate-900">
+          <div className="w-full max-w-md rounded-2xl border border-[#E5EAF4] bg-white p-6 shadow-2xl animate-scale-in">
+            <h3 id="review-modal-title" className="text-lg font-bold text-[#1A1D2B]">
               Catatan Revisi
             </h3>
-            <p className="mt-1 text-xs text-slate-600">
+            <p className="mt-1 text-xs text-[#646C84]">
               {reviewItem.activityCode} — {reviewItem.description}
             </p>
             <form onSubmit={handleSaveReview} className="mt-4 space-y-3">
@@ -466,19 +563,19 @@ export default function RkasPage() {
                 value={reviewText}
                 onChange={(e) => setReviewText(e.target.value)}
                 placeholder="Tulis catatan perbaikan harga, volume, atau kode rekening (kosongkan untuk menghapus catatan)..."
-                className="w-full rounded-md border border-slate-300 p-3 text-sm"
+                className="w-full rounded-xl border border-[#DCE3F2] p-3 text-sm"
               />
               <div className="flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setReviewItem(null)}
-                  className="rounded-md border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50"
+                  className="rounded-full border border-[#DCE3F2] px-4 py-2 text-xs font-semibold text-[#646C84] hover:bg-[#F3F5FA]"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
-                  className="rounded-md bg-amber-700 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-800"
+                  className="rounded-full bg-amber-600 px-4 py-2 text-xs font-semibold text-white hover:bg-amber-700"
                 >
                   Simpan Catatan
                 </button>

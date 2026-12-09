@@ -11,6 +11,7 @@ import {
   canTransitionStatus,
 } from "../src/lib/rkas-rules";
 import { ARKAS_BOS_ACTIVITIES, ARKAS_REF_META } from "../src/lib/arkas-activities";
+import { buildArkasWorksheet } from "../src/lib/arkas-worksheet";
 
 test("ARKAS_BOS_ACTIVITIES contains official Kemendikdasmen BOS activity codes", () => {
   assert.ok(ARKAS_BOS_ACTIVITIES.length >= 150);
@@ -123,4 +124,57 @@ test("RBAC & status lock rules enforce Operator, Bendahara, and Kepsek boundarie
   assert.equal(canTransitionStatus("KEPSEK", "MENUNGGU_ACC_KEPSEK", "REVISI"), true);
   assert.equal(canTransitionStatus("KEPSEK", "DISETUJUI", "REVISI"), true);
   assert.equal(canTransitionStatus("OPERATOR", "DISETUJUI", "REVISI"), false);
+});
+
+test("buildArkasWorksheet groups items into SNP -> SubProgram -> Activity -> Item with exact subtotals", () => {
+  const res = buildArkasWorksheet([
+    {
+      id: 1,
+      fundingSourceId: 1,
+      snpCode: 3,
+      activityCode: "03.01.01",
+      activityName: "Pelaksanaan Pendaftaran Peserta Didik Baru (PPDB)",
+      accountCode: "5.1.02.01.01.0024",
+      accountName: "Belanja ATK",
+      description: "Map Kertas Biasa",
+      unit: "lembar",
+      unitPrice: 4000,
+      m1: 100, m2: 0, m3: 0, m4: 0, m5: 0, m6: 0,
+      m7: 0, m8: 0, m9: 0, m10: 0, m11: 0, m12: 0,
+      reviewNote: "",
+      reviewBy: "",
+      isSyncedArkas: false,
+    },
+    {
+      id: 2,
+      fundingSourceId: 1,
+      snpCode: 3,
+      activityCode: "03.01.01",
+      activityName: "Pelaksanaan Pendaftaran Peserta Didik Baru (PPDB)",
+      accountCode: "5.1.02.01.01.0024",
+      accountName: "Belanja ATK",
+      description: "Spidol",
+      unit: "buah",
+      unitPrice: 12000,
+      m1: 0, m2: 0, m3: 0, m4: 0, m5: 0, m6: 0,
+      m7: 4, m8: 0, m9: 0, m10: 0, m11: 0, m12: 0,
+      reviewNote: "",
+      reviewBy: "",
+      isSyncedArkas: false,
+    },
+  ]);
+
+  assert.equal(res.rows.length, 5); // 1 snp + 1 subprogram + 1 activity + 2 items
+  assert.equal(res.rows[0].kind, "snp");
+  assert.equal(res.rows[0].programCode, "03.");
+  assert.equal(res.rows[0].total, 448000);
+  assert.equal(res.rows[0].tahap1, 400000);
+  assert.equal(res.rows[0].tahap2, 48000);
+  assert.equal(res.rows[1].kind, "subprogram");
+  assert.equal(res.rows[1].programCode, "03.01.");
+  assert.equal(res.rows[2].kind, "activity");
+  assert.equal(res.rows[2].programCode, "03.01.01.");
+  assert.equal(res.rows[3].kind, "item");
+  assert.equal(res.rows[3].rowNo, 4);
+  assert.equal(res.grandTotal, 448000);
 });
