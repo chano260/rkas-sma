@@ -158,9 +158,6 @@ export function RkasItemModal({
       aria-modal="true"
       aria-labelledby="rkas-modal-title"
       data-testid="rkas-item-modal"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-[#1A1D2B]/50 backdrop-blur-[1px] p-4 sm:p-6"
     >
       <div className="flex w-full max-w-3xl max-h-[calc(100vh-3rem)] flex-col overflow-hidden rounded-2xl border border-[#E5EAF4] bg-white shadow-2xl animate-scale-in">
