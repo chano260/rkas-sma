@@ -7,7 +7,7 @@
     "build": "next build --turbopack",
     "start": "next start",
     "lint": "eslint",
-    "test:unit": "tsx --test tests/rkas-rules.test.ts tests/auth.test.ts tests/excel.test.ts tests/catalog-parser.test.ts",
+    "test:unit": "tsx --test tests/rkas-rules.test.ts tests/auth.test.ts tests/excel.test.ts tests/catalog-parser.test.ts tests/tax-calc.test.ts",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:ci": "CI=true playwright test"

@@ -401,18 +401,26 @@ export function RkasItemModal({
               )}
             </div>
             {selectedCatalog && (
-              <div className="mt-1.5 text-[11px] text-emerald-900 tabular-nums">
-                Batas SSH: <strong>{formatRupiah(selectedCatalog.minPrice)}</strong> –{" "}
-                <strong>{formatRupiah(selectedCatalog.maxPrice)}</strong>
+              <div className="mt-1.5 text-[11px] text-emerald-900 tabular-nums space-y-0.5">
+                <div>
+                  Batas SSH: <strong>{formatRupiah(selectedCatalog.minPrice)}</strong> –{" "}
+                  <strong>{formatRupiah(selectedCatalog.maxPrice)}</strong>
+                  {selectedCatalog.maxPrice > 0 && (
+                    <span className="ml-2 text-slate-700">
+                      (Maks. harga toko sebelum PPN 11%:{" "}
+                      <strong>{formatRupiah(Math.floor(selectedCatalog.maxPrice / 1.11))}</strong>)
+                    </span>
+                  )}
+                </div>
                 {selectedCatalog.price > MAX_SAFE_UNIT_PRICE && (
-                  <span className="ml-2 text-amber-700 font-medium">
+                  <div className="text-amber-700 font-medium">
                     (Harga standar melebihi Rp 2 M, dibatasi ke Rp 2 M — silakan sesuaikan manual)
-                  </span>
+                  </div>
                 )}
                 {selectedCatalog.maxPrice > 0 && form.unitPrice > selectedCatalog.maxPrice && (
-                  <span className="ml-2 text-red-700 font-semibold" role="alert">
+                  <div className="text-red-700 font-semibold" role="alert">
                     Harga satuan melebihi harga maksimal SSH.
-                  </span>
+                  </div>
                 )}
               </div>
             )}
