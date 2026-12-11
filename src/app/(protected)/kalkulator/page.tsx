@@ -15,15 +15,13 @@ interface CatalogHit {
 }
 
 export default function KalkulatorPajakPage() {
-  const [mode, setMode] = useState<TaxCalcMode>("BRUTO_TO_NETTO");
-  const [price, setPrice] = useState<number>(11_100_000);
+  const [mode, setMode] = useState<TaxCalcMode>("NETTO_TO_BRUTO");
+  const [price, setPrice] = useState<number>(5_276_000);
   const [qty, setQty] = useState<number>(1);
   const [ppnPercent, setPpnPercent] = useState<number>(11);
-  const [isSiplah, setIsSiplah] = useState<boolean>(true);
-  const [sshMaxPrice, setSshMaxPrice] = useState<number>(11_100_000);
+  const [sshMaxPrice, setSshMaxPrice] = useState<number>(6_155_000);
   const [copied, setCopied] = useState(false);
 
-  // Optional SSH reference search
   const [sshQuery, setSshQuery] = useState("");
   const [sshType, setSshType] = useState<"ALL" | "BARANG_JASA" | "MODAL">("MODAL");
   const [sshItems, setSshItems] = useState<CatalogHit[]>([]);
@@ -68,7 +66,6 @@ export default function KalkulatorPajakPage() {
     price,
     qty,
     ppnPercent,
-    isSiplah,
     sshMaxPrice,
   });
 
@@ -78,7 +75,7 @@ export default function KalkulatorPajakPage() {
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      // Clipboard API unavailable on non-HTTPS context
+      // Clipboard API unavailable
     }
   }
 
@@ -86,15 +83,14 @@ export default function KalkulatorPajakPage() {
     <div className="space-y-5">
       <div>
         <h1 className="text-xl sm:text-2xl font-bold text-[#1A1D2B]">
-          Kalkulator Pajak & Batas SSH (ARKAS 4)
+          Kalkulator PPN & Batas SSH (BOSP / ARKAS 4)
         </h1>
         <p className="text-sm text-[#646C84]">
-          Hitung harga satuan bruto (include PPN 11% & PPh 22) agar total belanja barang/modal tetap masuk batas maksimal SSH.
+          Hitung harga satuan bruto (include PPN 11%) sesuai pencatatan BKU BOSP agar tidak melebihi batas maksimal SSH.
         </p>
       </div>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12 items-start">
-        {/* Left: Input & SSH Search */}
         <div className="xl:col-span-7 space-y-5">
           {/* SSH Quick Lookup */}
           <section className="card-surface p-5 animate-fade-up">
@@ -102,7 +98,7 @@ export default function KalkulatorPajakPage() {
               <div>
                 <h2 className="text-sm font-bold text-[#1A1D2B]">1. Ambil Batas SSH dari Referensi (Opsional)</h2>
                 <p className="text-xs text-[#646C84]">
-                  Cari barang/modal (mis. &quot;All in One&quot;, &quot;Laptop&quot;, &quot;Printer&quot;) untuk mengisi Batas Maksimal SSH otomatis.
+                  Cari barang/modal (mis. &quot;All in One&quot;, &quot;Printer&quot;, &quot;Laptop&quot;) untuk mengisi Batas Maksimal SSH otomatis.
                 </p>
               </div>
               <div className="flex items-center gap-1 text-[11px]">
@@ -133,7 +129,7 @@ export default function KalkulatorPajakPage() {
               type="text"
               value={sshQuery}
               onChange={(e) => setSshQuery(e.target.value)}
-              placeholder="Ketik nama barang/modal (mis. All in One, Komputer, Proyektor)..."
+              placeholder="Ketik nama barang/modal (mis. All in One, Komputer, Printer)..."
               className="w-full rounded-xl border border-[#DCE3F2] bg-[#F7F9FD] px-3.5 py-2 text-xs"
             />
 
@@ -174,21 +170,9 @@ export default function KalkulatorPajakPage() {
 
           {/* Calculator Form */}
           <section className="card-surface p-5 space-y-4 animate-fade-up">
-            <h2 className="text-sm font-bold text-[#1A1D2B]">2. Masukkan Nominal & Skema Pajak</h2>
+            <h2 className="text-sm font-bold text-[#1A1D2B]">2. Masukkan Nominal & Tarif PPN</h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => setMode("BRUTO_TO_NETTO")}
-                className={`rounded-xl border px-3.5 py-2.5 text-left text-xs transition ${
-                  mode === "BRUTO_TO_NETTO"
-                    ? "border-[#4F67E8] bg-[#E4E9F7]/65 text-[#2D3C8E] font-bold"
-                    : "border-[#DCE3F2] bg-white text-[#646C84] hover:bg-[#F7F9FD]"
-                }`}
-              >
-                <div>Harga SSH / Bruto (Sudah PPN)</div>
-                <div className="mt-0.5 text-[11px] font-normal">Pecah DPP, PPN, & PPh 22 dari harga total</div>
-              </button>
               <button
                 type="button"
                 onClick={() => setMode("NETTO_TO_BRUTO")}
@@ -199,7 +183,19 @@ export default function KalkulatorPajakPage() {
                 }`}
               >
                 <div>Harga Toko (Belum PPN)</div>
-                <div className="mt-0.5 text-[11px] font-normal">Tambahkan PPN & cek apakah melebihi SSH</div>
+                <div className="mt-0.5 text-[11px] font-normal">Tambahkan PPN 11% & cek agar tidak lebih dari SSH</div>
+              </button>
+              <button
+                type="button"
+                onClick={() => setMode("BRUTO_TO_NETTO")}
+                className={`rounded-xl border px-3.5 py-2.5 text-left text-xs transition ${
+                  mode === "BRUTO_TO_NETTO"
+                    ? "border-[#4F67E8] bg-[#E4E9F7]/65 text-[#2D3C8E] font-bold"
+                    : "border-[#DCE3F2] bg-white text-[#646C84] hover:bg-[#F7F9FD]"
+                }`}
+              >
+                <div>Harga SSH / Bruto (Sudah PPN)</div>
+                <div className="mt-0.5 text-[11px] font-normal">Pecah harga toko (DPP) & PPN 11% dari harga RKAS</div>
               </button>
             </div>
 
@@ -234,7 +230,7 @@ export default function KalkulatorPajakPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label htmlFor="calc-ppn" className="block text-xs font-semibold text-[#1A1D2B]">
                   Tarif PPN
@@ -245,22 +241,8 @@ export default function KalkulatorPajakPage() {
                   onChange={(e) => setPpnPercent(Number(e.target.value))}
                   className="mt-1 w-full rounded-xl border border-[#DCE3F2] bg-white px-3 py-2 text-sm"
                 >
-                  <option value={11}>PPN 11% (Standar)</option>
-                  <option value={0}>0% (Bebas PPN / Non-PKP)</option>
-                </select>
-              </div>
-              <div>
-                <label htmlFor="calc-siplah" className="block text-xs font-semibold text-[#1A1D2B]">
-                  Jalur Belanja (PPh 22)
-                </label>
-                <select
-                  id="calc-siplah"
-                  value={isSiplah ? "SIPLAH" : "NON_SIPLAH"}
-                  onChange={(e) => setIsSiplah(e.target.value === "SIPLAH")}
-                  className="mt-1 w-full rounded-xl border border-[#DCE3F2] bg-white px-3 py-2 text-sm"
-                >
-                  <option value="SIPLAH">SIPLah (PPh 22 0,5%)</option>
-                  <option value="NON_SIPLAH">Non-SIPLah (PPh 22 1,5%)</option>
+                  <option value={11}>PPN 11% (Standar BOSP)</option>
+                  <option value={0}>0% (Bebas PPN)</option>
                 </select>
               </div>
               <div>
@@ -281,7 +263,7 @@ export default function KalkulatorPajakPage() {
           </section>
         </div>
 
-        {/* Right: Live Result & SSH Safety Check */}
+        {/* Right: Live Result & BKU Preview */}
         <div className="xl:col-span-5 space-y-4">
           {sshMaxPrice > 0 && (
             <div
@@ -331,35 +313,31 @@ export default function KalkulatorPajakPage() {
             </div>
 
             <div className="border-t border-[#E5EAF4] pt-3 space-y-2 text-xs tabular-nums">
+              <div className="text-[11px] font-bold uppercase tracking-wide text-[#646C84]">
+                Simulasi Pencatatan BKU ARKAS 4 ({qty} unit)
+              </div>
               <div className="flex justify-between">
-                <span className="text-[#646C84]">Total Belanja Bruto ({qty} unit)</span>
+                <span className="text-[#646C84]">Pengeluaran Belanja (Bruto)</span>
                 <strong className="text-[#1A1D2B]">{formatRupiah(calc.totalBruto)}</strong>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#646C84]">DPP (Dasar Pengenaan Pajak)</span>
+                <span className="text-[#646C84]">Harga Barang / DPP (Ke Toko)</span>
                 <span className="font-medium text-[#1A1D2B]">
                   {formatRupiah(calc.totalDpp)} <span className="text-[#646C84]">({formatRupiah(calc.dppUnit)}/unit)</span>
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#646C84]">PPN ({ppnPercent}%)</span>
-                <span className="font-medium text-[#1A1D2B]">
-                  {formatRupiah(calc.totalPpn)} <span className="text-[#646C84]">({formatRupiah(calc.ppnUnit)}/unit)</span>
-                </span>
+                <span className="text-[#646C84]">Terima PPN ({ppnPercent}%)</span>
+                <span className="font-semibold text-emerald-700">{formatRupiah(calc.totalPpn)}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#646C84]">
-                  PPh Pasal 22 ({calc.pph22Rate}% {isSiplah ? "SIPLah" : "Non-SIPLah"})
-                </span>
-                <span className="font-medium text-[#1A1D2B]">
-                  {calc.isPph22Exempt ? "Rp 0 (Transaksi ≤ Rp 2 Juta)" : formatRupiah(calc.pph22Total)}
-                </span>
+                <span className="text-[#646C84]">Setor PPN ({ppnPercent}%)</span>
+                <span className="font-semibold text-red-700">{formatRupiah(calc.totalPpn)}</span>
               </div>
             </div>
 
             <div className="rounded-xl bg-[#F3F5FA] p-3 text-[11px] text-[#646C84] leading-relaxed">
-              <strong className="text-[#1A1D2B]">Catatan ARKAS 4:</strong> Di Kertas Kerja RKAS cukup masukkan{" "}
-              <strong>Harga Satuan Bruto</strong> (sudah termasuk PPN & PPh). Pajak tidak dibuatkan baris terpisah, melainkan dipotong/disetor saat pencatatan SPJ di BKU.
+              <strong className="text-[#1A1D2B]">Catatan BOSP (PMK 59/2022):</strong> Belanja barang dana BOSP dikecualikan dari PPh Pasal 22 — di BKU hanya dicatat <strong>Belanja Bruto</strong> lalu <strong>Terima PPN</strong> &amp; <strong>Setor PPN {ppnPercent}%</strong>.
             </div>
           </section>
         </div>
