@@ -20,6 +20,25 @@ export interface ComplianceRkasItem extends ItemAmountLike {
 export type IndicatorRuleType = "MAX" | "MIN" | "INFO";
 export type IndicatorStatus = "OK" | "VIOLATION" | "INFO";
 
+export interface StageComplianceSplit {
+  tahap1: {
+    amount: number;
+    pagu: number;
+    limit: number;
+    pct: number;
+    diff: number;
+    isOver: boolean;
+  };
+  tahap2: {
+    amount: number;
+    pagu: number;
+    limit: number;
+    pct: number;
+    diff: number;
+    isOver: boolean;
+  };
+}
+
 export interface ComplianceIndicator {
   id: string;
   label: string;
@@ -33,6 +52,7 @@ export interface ComplianceIndicator {
   status: IndicatorStatus;
   itemCount: number;
   helperText: string;
+  stageSplit?: StageComplianceSplit;
 }
 
 export interface SnpBreakdownRow {
@@ -104,26 +124,41 @@ export function computeBospCompliance(
     ? rkasItems.filter((i) => i.fundingSourceId === bospReg.id)
     : rkasItems;
   const basePagu = bospReg ? bospReg.paguTahap1 + bospReg.paguTahap2 : totalPaguAll;
+  const basePaguT1 = bospReg
+    ? bospReg.paguTahap1
+    : fundingSources.reduce((acc, s) => acc + s.paguTahap1, 0);
+  const basePaguT2 = bospReg
+    ? bospReg.paguTahap2
+    : fundingSources.reduce((acc, s) => acc + s.paguTahap2, 0);
   const baseLabel = bospReg ? `Pagu ${bospReg.name}` : "Total Semua Pagu";
 
-  const calcPct = (amt: number) => (basePagu > 0 ? round1((amt / basePagu) * 100) : 0);
+  const calcPct = (amt: number, base: number = basePagu) => (base > 0 ? round1((amt / base) * 100) : 0);
 
   const sumMatching = (pred: (i: ComplianceRkasItem) => boolean) => {
     let amount = 0;
+    let tahap1 = 0;
+    let tahap2 = 0;
     let count = 0;
     for (const item of scopedItems) {
       if (pred(item)) {
-        amount += computeItemTotals(item).totalAnnual;
+        const t = computeItemTotals(item);
+        amount += t.totalAnnual;
+        tahap1 += t.totalTahap1;
+        tahap2 += t.totalTahap2;
         count += 1;
       }
     }
-    return { amount, count };
+    return { amount, tahap1, tahap2, count };
   };
 
   const honor = sumMatching(isHonorItem);
   const honorLimit = Math.round(basePagu * 0.2);
   const honorPct = calcPct(honor.amount);
-  const honorOver = basePagu > 0 && honor.amount > honorLimit;
+  const honorT1Limit = Math.round(basePaguT1 * 0.2);
+  const honorT2Limit = Math.round(basePaguT2 * 0.2);
+  const honorT1Over = basePaguT1 > 0 && honor.tahap1 > honorT1Limit;
+  const honorT2Over = basePaguT2 > 0 && honor.tahap2 > honorT2Limit;
+  const honorOver = (basePagu > 0 && honor.amount > honorLimit) || honorT1Over || honorT2Over;
 
   const buku = sumMatching(isBookLibraryItem);
   const bukuMin = Math.round(basePagu * 0.1);
@@ -151,7 +186,25 @@ export function computeBospCompliance(
       diffAmount: honorLimit - honor.amount,
       status: honorOver ? "VIOLATION" : "OK",
       itemCount: honor.count,
-      helperText: "Kode 07.12.xx / rekening honorarium non-ASN",
+      helperText: "Kode 07.12.xx / rekening honorarium non-ASN (dicek per Tahap 1 & 2)",
+      stageSplit: {
+        tahap1: {
+          amount: honor.tahap1,
+          pagu: basePaguT1,
+          limit: honorT1Limit,
+          pct: calcPct(honor.tahap1, basePaguT1),
+          diff: honorT1Limit - honor.tahap1,
+          isOver: honorT1Over,
+        },
+        tahap2: {
+          amount: honor.tahap2,
+          pagu: basePaguT2,
+          limit: honorT2Limit,
+          pct: calcPct(honor.tahap2, basePaguT2),
+          diff: honorT2Limit - honor.tahap2,
+          isOver: honorT2Over,
+        },
+      },
     },
     {
       id: "buku",

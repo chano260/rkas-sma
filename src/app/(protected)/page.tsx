@@ -338,7 +338,11 @@ export default function DashboardPage() {
                     <div className={`mt-2 text-[11px] font-medium tabular-nums ${isRed ? "text-red-700" : "text-emerald-800"}`}>
                       {ind.ruleType === "MAX" ? (
                         isRed ? (
-                          <>Melebihi batas {formatRupiah(Math.abs(ind.diffAmount ?? 0))}</>
+                          ind.stageSplit && (ind.stageSplit.tahap1.isOver || ind.stageSplit.tahap2.isOver) && (ind.diffAmount ?? 0) >= 0 ? (
+                            <>Melebihi batas 20% pada salah satu tahap</>
+                          ) : (
+                            <>Melebihi batas {formatRupiah(Math.abs(ind.diffAmount ?? 0))}</>
+                          )
                         ) : (
                           <>Aman · sisa kuota {formatRupiah(ind.diffAmount ?? 0)}</>
                         )
@@ -348,7 +352,46 @@ export default function DashboardPage() {
                         <>Memenuhi · +{formatRupiah(ind.diffAmount ?? 0)} di atas 10%</>
                       )}
                     </div>
-                    <div className="mt-0.5 text-[10px] text-[#646C84]">{ind.helperText}</div>
+
+                    {ind.stageSplit && (
+                      <div className="mt-2.5 grid grid-cols-2 gap-1.5 border-t border-slate-200/70 pt-2 text-[10px] tabular-nums">
+                        <div
+                          className={`rounded-lg px-2 py-1.5 ${
+                            ind.stageSplit.tahap1.isOver
+                              ? "bg-red-100/90 text-red-800 border border-red-200"
+                              : "bg-white/85 text-[#1A1D2B] border border-slate-200/70"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between font-bold">
+                            <span>Tahap 1</span>
+                            <span className={ind.stageSplit.tahap1.isOver ? "text-red-700" : "text-emerald-700"}>
+                              {ind.stageSplit.tahap1.pct}%
+                            </span>
+                          </div>
+                          <div className="mt-0.5 font-semibold">{formatRupiah(ind.stageSplit.tahap1.amount)}</div>
+                          <div className="text-[9px] opacity-80">Maks {formatRupiah(ind.stageSplit.tahap1.limit)}</div>
+                        </div>
+
+                        <div
+                          className={`rounded-lg px-2 py-1.5 ${
+                            ind.stageSplit.tahap2.isOver
+                              ? "bg-red-100/90 text-red-800 border border-red-200"
+                              : "bg-white/85 text-[#1A1D2B] border border-slate-200/70"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between font-bold">
+                            <span>Tahap 2</span>
+                            <span className={ind.stageSplit.tahap2.isOver ? "text-red-700" : "text-emerald-700"}>
+                              {ind.stageSplit.tahap2.pct}%
+                            </span>
+                          </div>
+                          <div className="mt-0.5 font-semibold">{formatRupiah(ind.stageSplit.tahap2.amount)}</div>
+                          <div className="text-[9px] opacity-80">Maks {formatRupiah(ind.stageSplit.tahap2.limit)}</div>
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="mt-1.5 text-[10px] text-[#646C84]">{ind.helperText}</div>
                   </div>
                 );
               })}

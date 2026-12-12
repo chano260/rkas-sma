@@ -45,9 +45,14 @@ test("computeBospCompliance flags red when Honor > 20%, Buku < 10%, or Pemelihar
   assert.equal(byId.get("pemeliharaan_sarpras")?.actualPct, 21);
 });
 
-test("computeBospCompliance passes green when Honor <= 20%, Buku >= 10%, Pemeliharaan <= 20%, and splits 8 SNP", () => {
+test("computeBospCompliance passes green when Honor <= 20% per stage, Buku >= 10%, Pemeliharaan <= 20%, and splits 8 SNP", () => {
+  const honorItem = {
+    ...makeItem({ id: 1, snpCode: 7, activityCode: "07.12.01", accountCode: "5.1.02.02.01.0013", unitPrice: 90_000_000 }),
+    m1: 1,
+    m7: 1, // 90M Tahap 1 (18%) + 90M Tahap 2 (18%) = 180M Annual (18%)
+  };
   const report = computeBospCompliance(sources, [
-    makeItem({ id: 1, snpCode: 7, activityCode: "07.12.01", accountCode: "5.1.02.02.01.0013", unitPrice: 180_000_000 }), // 18% OK
+    honorItem,
     makeItem({ id: 2, snpCode: 5, activityCode: "05.02.03", accountCode: "5.2.05.01.01.0001", unitPrice: 120_000_000 }), // 12% OK
     makeItem({ id: 3, snpCode: 5, activityCode: "05.08.01", accountCode: "5.1.02.01.01.0001", unitPrice: 150_000_000 }), // 15% OK
   ]);
@@ -58,4 +63,20 @@ test("computeBospCompliance passes green when Honor <= 20%, Buku >= 10%, Pemelih
   assert.equal(snp5?.amount, 270_000_000);
   assert.equal(snp5?.pctOfPagu, 27);
   assert.equal(snp5?.pctOfUsed, 60);
+});
+
+test("computeBospCompliance flags Honor VIOLATION if Tahap 1 exceeds 20% even when annual <= 20%", () => {
+  // Pagu T1 = 500M (max 20% = 100M), Pagu T2 = 500M (max 20% = 100M), Annual = 1B (max 20% = 200M)
+  // Put 120M in Tahap 1 and 0 in Tahap 2 -> Annual is 12% (OK) but Tahap 1 is 24% (VIOLATION!)
+  const report = computeBospCompliance(sources, [
+    makeItem({ id: 1, snpCode: 7, activityCode: "07.12.01", accountCode: "5.1.02.02.01.0013", unitPrice: 120_000_000 }),
+    makeItem({ id: 2, snpCode: 5, activityCode: "05.02.03", accountCode: "5.2.05.01.01.0001", unitPrice: 120_000_000 }),
+  ]);
+  const honor = report.indicators.find((i) => i.id === "honor");
+  assert.equal(honor?.status, "VIOLATION");
+  assert.equal(honor?.actualPct, 12);
+  assert.equal(honor?.stageSplit?.tahap1.pct, 24);
+  assert.equal(honor?.stageSplit?.tahap1.isOver, true);
+  assert.equal(honor?.stageSplit?.tahap2.pct, 0);
+  assert.equal(honor?.stageSplit?.tahap2.isOver, false);
 });
