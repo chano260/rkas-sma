@@ -13,6 +13,7 @@ import {
   type FiscalStatus,
 } from "@/lib/rkas-rules";
 import { statusBadgeClass } from "@/lib/client-types";
+import { computeBospCompliance } from "@/lib/bosp-compliance";
 import { useFiscalYears } from "@/lib/use-fiscal-years";
 
 const SNP_SHORT_LABELS: Record<number, string> = {
@@ -178,6 +179,8 @@ export default function DashboardPage() {
     return { ...snp, total, pct, count: items.length };
   });
 
+  const compliance = computeBospCompliance(activeYear.fundingSources, activeYear.rkasItems);
+
   const status = activeYear.status;
   const timelineSteps = [
     { key: "DRAFT", step: "Tahap 1", title: "Draft Operator", desc: "Penyusunan rincian 12 bulan & pagu" },
@@ -267,6 +270,107 @@ export default function DashboardPage() {
                   </button>
                 )}
               </div>
+            </div>
+          </section>
+
+          {/* Indikator Kepatuhan Juknis BOSP (Honor <= 20%, Buku >= 10%, Pemeliharaan Sarpras <= 20%) */}
+          <section className="card-surface p-5 animate-fade-up space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-bold text-[#1A1D2B]">
+                  Indikator Batas & Pemisahan Anggaran (Juknis BOSP)
+                </h2>
+                <p className="text-xs text-[#646C84] tabular-nums">
+                  Basis perhitungan: <strong className="text-[#1A1D2B]">{compliance.baseLabel}</strong> ({formatRupiah(compliance.basePagu)})
+                </p>
+              </div>
+              <span
+                className={`rounded-full px-3 py-1 text-[11px] font-bold ${
+                  compliance.hasViolation
+                    ? "bg-red-100 text-red-700 border border-red-200"
+                    : "bg-emerald-100 text-emerald-800 border border-emerald-200"
+                }`}
+              >
+                {compliance.hasViolation ? "Ada Indikator Perlu Penyesuaian" : "Sesuai Batas Juknis"}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              {compliance.indicators.slice(0, 3).map((ind) => {
+                const isRed = ind.status === "VIOLATION";
+                const barWidth = Math.min(100, Math.max(0, ind.actualPct));
+                return (
+                  <div
+                    key={ind.id}
+                    className={`rounded-xl border p-3.5 transition ${
+                      isRed
+                        ? "border-red-300 bg-red-50/80"
+                        : "border-emerald-200 bg-emerald-50/45"
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="text-xs font-bold text-[#1A1D2B] leading-snug">{ind.label}</span>
+                      <span
+                        className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                          isRed ? "bg-red-600 text-white" : "bg-emerald-700 text-white"
+                        }`}
+                      >
+                        {ind.ruleLabel}
+                      </span>
+                    </div>
+
+                    <div className="mt-2 flex items-baseline justify-between gap-2 tabular-nums">
+                      <span className={`text-xl font-bold ${isRed ? "text-red-700" : "text-emerald-800"}`}>
+                        {ind.actualPct}%
+                      </span>
+                      <span className="text-xs font-semibold text-[#1A1D2B]">
+                        {formatRupiah(ind.actualAmount)}
+                      </span>
+                    </div>
+
+                    <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-white/80 border border-slate-200/70">
+                      <div
+                        className={`h-full transition-all duration-500 ${isRed ? "bg-red-600" : "bg-emerald-600"}`}
+                        style={{ width: `${barWidth}%` }}
+                      />
+                    </div>
+
+                    <div className={`mt-2 text-[11px] font-medium tabular-nums ${isRed ? "text-red-700" : "text-emerald-800"}`}>
+                      {ind.ruleType === "MAX" ? (
+                        isRed ? (
+                          <>Melebihi batas {formatRupiah(Math.abs(ind.diffAmount ?? 0))}</>
+                        ) : (
+                          <>Aman · sisa kuota {formatRupiah(ind.diffAmount ?? 0)}</>
+                        )
+                      ) : isRed ? (
+                        <>Kurang {formatRupiah(Math.abs(ind.diffAmount ?? 0))} dari minimal 10%</>
+                      ) : (
+                        <>Memenuhi · +{formatRupiah(ind.diffAmount ?? 0)} di atas 10%</>
+                      )}
+                    </div>
+                    <div className="mt-0.5 text-[10px] text-[#646C84]">{ind.helperText}</div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Pemisahan Belanja Modal vs Operasional */}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {compliance.indicators.slice(3).map((ind) => (
+                <div
+                  key={ind.id}
+                  className="rounded-xl border border-[#E5EAF4] bg-[#F7F9FD] px-4 py-3 flex items-center justify-between gap-3"
+                >
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-[#1A1D2B]">{ind.label}</div>
+                    <div className="text-[10px] text-[#646C84] truncate">{ind.helperText} ({ind.itemCount} item)</div>
+                  </div>
+                  <div className="text-right shrink-0 tabular-nums">
+                    <div className="text-sm font-bold text-[#2D3C8E]">{ind.actualPct}%</div>
+                    <div className="text-[11px] font-medium text-[#1A1D2B]">{formatRupiah(ind.actualAmount)}</div>
+                  </div>
+                </div>
+              ))}
             </div>
           </section>
 
@@ -391,6 +495,57 @@ export default function DashboardPage() {
                       </td>
                       <td className={`px-4 py-3 text-right whitespace-nowrap font-bold ${s.isOverTotal ? "text-red-600" : "text-emerald-700"}`}>
                         {formatRupiah(s.remainingTotal)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          {/* Pemisahan Anggaran Lengkap 8 Standar Nasional Pendidikan (8 SNP) */}
+          <section className="card-surface overflow-hidden animate-fade-up">
+            <div className="flex items-center justify-between border-b border-[#E5EAF4] px-5 py-3.5">
+              <h2 className="text-sm font-bold text-[#1A1D2B]">Pemisahan Anggaran per 8 Standar Nasional (SNP)</h2>
+              <span className="text-xs text-[#646C84] tabular-nums">
+                Total: <strong className="text-[#1A1D2B]">{formatRupiah(compliance.totalUsedAll)}</strong>
+              </span>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs sm:text-sm">
+                <thead className="bg-[#F7F9FD] text-xs text-[#646C84]">
+                  <tr>
+                    <th scope="col" className="px-4 py-2.5 font-semibold">Standar Nasional Pendidikan (SNP)</th>
+                    <th scope="col" className="px-3 py-2.5 text-center font-semibold">Item</th>
+                    <th scope="col" className="px-4 py-2.5 text-right font-semibold whitespace-nowrap">Anggaran (Rp)</th>
+                    <th scope="col" className="px-3 py-2.5 text-right font-semibold whitespace-nowrap">% Belanja</th>
+                    <th scope="col" className="px-4 py-2.5 text-right font-semibold whitespace-nowrap">% Pagu</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#EEF2F9]">
+                  {compliance.snpBreakdown.map((row) => (
+                    <tr key={row.code} className="hover:bg-[#F7F9FD] transition-colors">
+                      <td className="px-4 py-2.5">
+                        <div className="font-medium text-[#1A1D2B]">
+                          <span className="font-mono text-xs font-bold text-[#4F67E8] mr-1.5">0{row.code}.</span>
+                          {row.name}
+                        </div>
+                        <div className="mt-1 h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-[#E4E9F7]">
+                          <div
+                            className="h-full bg-[#556CE8] transition-all duration-500"
+                            style={{ width: `${Math.min(100, row.pctOfUsed)}%` }}
+                          />
+                        </div>
+                      </td>
+                      <td className="px-3 py-2.5 text-center text-[#646C84]">{row.itemCount}</td>
+                      <td className="px-4 py-2.5 text-right font-semibold text-[#1A1D2B] whitespace-nowrap">
+                        {formatRupiah(row.amount)}
+                      </td>
+                      <td className="px-3 py-2.5 text-right font-bold text-[#2D3C8E] whitespace-nowrap">
+                        {row.pctOfUsed}%
+                      </td>
+                      <td className="px-4 py-2.5 text-right text-[#646C84] whitespace-nowrap">
+                        {row.pctOfPagu}%
                       </td>
                     </tr>
                   ))}
