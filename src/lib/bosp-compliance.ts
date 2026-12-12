@@ -60,6 +60,8 @@ export interface SnpBreakdownRow {
   name: string;
   itemCount: number;
   amount: number;
+  tahap1: number;
+  tahap2: number;
   pctOfUsed: number;
   pctOfPagu: number;
 }
@@ -151,27 +153,61 @@ export function computeBospCompliance(
     return { amount, tahap1, tahap2, count };
   };
 
+  const makeStageSplit = (
+    bucket: { tahap1: number; tahap2: number },
+    pctLimit: number | null,
+    checkOverMax: boolean
+  ): StageComplianceSplit => {
+    const t1Limit = pctLimit !== null ? Math.round((basePaguT1 * pctLimit) / 100) : 0;
+    const t2Limit = pctLimit !== null ? Math.round((basePaguT2 * pctLimit) / 100) : 0;
+    return {
+      tahap1: {
+        amount: bucket.tahap1,
+        pagu: basePaguT1,
+        limit: t1Limit,
+        pct: calcPct(bucket.tahap1, basePaguT1),
+        diff: t1Limit - bucket.tahap1,
+        isOver: checkOverMax && basePaguT1 > 0 && bucket.tahap1 > t1Limit,
+      },
+      tahap2: {
+        amount: bucket.tahap2,
+        pagu: basePaguT2,
+        limit: t2Limit,
+        pct: calcPct(bucket.tahap2, basePaguT2),
+        diff: t2Limit - bucket.tahap2,
+        isOver: checkOverMax && basePaguT2 > 0 && bucket.tahap2 > t2Limit,
+      },
+    };
+  };
+
   const honor = sumMatching(isHonorItem);
   const honorLimit = Math.round(basePagu * 0.2);
   const honorPct = calcPct(honor.amount);
-  const honorT1Limit = Math.round(basePaguT1 * 0.2);
-  const honorT2Limit = Math.round(basePaguT2 * 0.2);
-  const honorT1Over = basePaguT1 > 0 && honor.tahap1 > honorT1Limit;
-  const honorT2Over = basePaguT2 > 0 && honor.tahap2 > honorT2Limit;
-  const honorOver = (basePagu > 0 && honor.amount > honorLimit) || honorT1Over || honorT2Over;
+  const honorSplit = makeStageSplit(honor, 20, true);
+  const honorOver =
+    (basePagu > 0 && honor.amount > honorLimit) ||
+    honorSplit.tahap1.isOver ||
+    honorSplit.tahap2.isOver;
 
   const buku = sumMatching(isBookLibraryItem);
   const bukuMin = Math.round(basePagu * 0.1);
   const bukuPct = calcPct(buku.amount);
+  const bukuSplit = makeStageSplit(buku, 10, false);
   const bukuUnder = basePagu > 0 && buku.amount < bukuMin;
 
   const sarprasMaint = sumMatching(isMaintenanceSarprasItem);
   const sarprasLimit = Math.round(basePagu * 0.2);
   const sarprasPct = calcPct(sarprasMaint.amount);
-  const sarprasOver = basePagu > 0 && sarprasMaint.amount > sarprasLimit;
+  const sarprasSplit = makeStageSplit(sarprasMaint, 20, true);
+  const sarprasOver =
+    (basePagu > 0 && sarprasMaint.amount > sarprasLimit) ||
+    sarprasSplit.tahap1.isOver ||
+    sarprasSplit.tahap2.isOver;
 
   const modal = sumMatching(isModalItem);
+  const modalSplit = makeStageSplit(modal, null, false);
   const operasionalNonHonor = sumMatching((i) => !isModalItem(i) && !isHonorItem(i));
+  const operasionalSplit = makeStageSplit(operasionalNonHonor, null, false);
 
   const indicators: ComplianceIndicator[] = [
     {
@@ -186,25 +222,8 @@ export function computeBospCompliance(
       diffAmount: honorLimit - honor.amount,
       status: honorOver ? "VIOLATION" : "OK",
       itemCount: honor.count,
-      helperText: "Kode 07.12.xx / rekening honorarium non-ASN (dicek per Tahap 1 & 2)",
-      stageSplit: {
-        tahap1: {
-          amount: honor.tahap1,
-          pagu: basePaguT1,
-          limit: honorT1Limit,
-          pct: calcPct(honor.tahap1, basePaguT1),
-          diff: honorT1Limit - honor.tahap1,
-          isOver: honorT1Over,
-        },
-        tahap2: {
-          amount: honor.tahap2,
-          pagu: basePaguT2,
-          limit: honorT2Limit,
-          pct: calcPct(honor.tahap2, basePaguT2),
-          diff: honorT2Limit - honor.tahap2,
-          isOver: honorT2Over,
-        },
-      },
+      helperText: "Kode 07.12.xx / rekening honorarium non-ASN",
+      stageSplit: honorSplit,
     },
     {
       id: "buku",
@@ -219,6 +238,7 @@ export function computeBospCompliance(
       status: bukuUnder ? "VIOLATION" : "OK",
       itemCount: buku.count,
       helperText: "Kode 05.02.xx / belanja modal buku (5.2.05.01)",
+      stageSplit: bukuSplit,
     },
     {
       id: "pemeliharaan_sarpras",
@@ -233,6 +253,7 @@ export function computeBospCompliance(
       status: sarprasOver ? "VIOLATION" : "OK",
       itemCount: sarprasMaint.count,
       helperText: "Kode 05.08.xx (pemeliharaan lahan, gedung, alat)",
+      stageSplit: sarprasSplit,
     },
     {
       id: "belanja_modal",
@@ -247,6 +268,7 @@ export function computeBospCompliance(
       status: "INFO",
       itemCount: modal.count,
       helperText: "Seluruh kode rekening 5.2.xx (komputer, buku, mebel, alat)",
+      stageSplit: modalSplit,
     },
     {
       id: "operasional",
@@ -261,17 +283,28 @@ export function computeBospCompliance(
       status: "INFO",
       itemCount: operasionalNonHonor.count,
       helperText: "Belanja barang/jasa 5.1.xx di luar pembayaran honor",
+      stageSplit: operasionalSplit,
     },
   ];
 
   const snpBreakdown: SnpBreakdownRow[] = SNP_STANDARDS.map((snp) => {
     const items = rkasItems.filter((i) => i.snpCode === snp.code);
-    const amount = items.reduce((acc, i) => acc + computeItemTotals(i).totalAnnual, 0);
+    let amount = 0;
+    let tahap1 = 0;
+    let tahap2 = 0;
+    for (const i of items) {
+      const t = computeItemTotals(i);
+      amount += t.totalAnnual;
+      tahap1 += t.totalTahap1;
+      tahap2 += t.totalTahap2;
+    }
     return {
       code: snp.code,
       name: snp.name,
       itemCount: items.length,
       amount,
+      tahap1,
+      tahap2,
       pctOfUsed: totalUsedAll > 0 ? round1((amount / totalUsedAll) * 100) : 0,
       pctOfPagu: totalPaguAll > 0 ? round1((amount / totalPaguAll) * 100) : 0,
     };

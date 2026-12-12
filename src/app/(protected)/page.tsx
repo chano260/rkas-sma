@@ -364,12 +364,14 @@ export default function DashboardPage() {
                         >
                           <div className="flex items-center justify-between font-bold">
                             <span>Tahap 1</span>
-                            <span className={ind.stageSplit.tahap1.isOver ? "text-red-700" : "text-emerald-700"}>
+                            <span className={ind.stageSplit.tahap1.isOver ? "text-red-700" : "text-[#2D3C8E]"}>
                               {ind.stageSplit.tahap1.pct}%
                             </span>
                           </div>
                           <div className="mt-0.5 font-semibold">{formatRupiah(ind.stageSplit.tahap1.amount)}</div>
-                          <div className="text-[9px] opacity-80">Maks {formatRupiah(ind.stageSplit.tahap1.limit)}</div>
+                          {ind.ruleType === "MAX" && (
+                            <div className="text-[9px] opacity-80">Maks {formatRupiah(ind.stageSplit.tahap1.limit)}</div>
+                          )}
                         </div>
 
                         <div
@@ -381,12 +383,14 @@ export default function DashboardPage() {
                         >
                           <div className="flex items-center justify-between font-bold">
                             <span>Tahap 2</span>
-                            <span className={ind.stageSplit.tahap2.isOver ? "text-red-700" : "text-emerald-700"}>
+                            <span className={ind.stageSplit.tahap2.isOver ? "text-red-700" : "text-[#2D3C8E]"}>
                               {ind.stageSplit.tahap2.pct}%
                             </span>
                           </div>
                           <div className="mt-0.5 font-semibold">{formatRupiah(ind.stageSplit.tahap2.amount)}</div>
-                          <div className="text-[9px] opacity-80">Maks {formatRupiah(ind.stageSplit.tahap2.limit)}</div>
+                          {ind.ruleType === "MAX" && (
+                            <div className="text-[9px] opacity-80">Maks {formatRupiah(ind.stageSplit.tahap2.limit)}</div>
+                          )}
                         </div>
                       </div>
                     )}
@@ -397,21 +401,35 @@ export default function DashboardPage() {
               })}
             </div>
 
-            {/* Pemisahan Belanja Modal vs Operasional */}
+            {/* Pemisahan Belanja Modal vs Operasional (Per Tahap 1 & 2) */}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {compliance.indicators.slice(3).map((ind) => (
                 <div
                   key={ind.id}
-                  className="rounded-xl border border-[#E5EAF4] bg-[#F7F9FD] px-4 py-3 flex items-center justify-between gap-3"
+                  className="rounded-xl border border-[#E5EAF4] bg-[#F7F9FD] px-4 py-3 space-y-2"
                 >
-                  <div className="min-w-0">
-                    <div className="text-xs font-bold text-[#1A1D2B]">{ind.label}</div>
-                    <div className="text-[10px] text-[#646C84] truncate">{ind.helperText} ({ind.itemCount} item)</div>
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-[#1A1D2B]">{ind.label}</div>
+                      <div className="text-[10px] text-[#646C84] truncate">{ind.helperText} ({ind.itemCount} item)</div>
+                    </div>
+                    <div className="text-right shrink-0 tabular-nums">
+                      <div className="text-sm font-bold text-[#2D3C8E]">{ind.actualPct}%</div>
+                      <div className="text-[11px] font-medium text-[#1A1D2B]">{formatRupiah(ind.actualAmount)}</div>
+                    </div>
                   </div>
-                  <div className="text-right shrink-0 tabular-nums">
-                    <div className="text-sm font-bold text-[#2D3C8E]">{ind.actualPct}%</div>
-                    <div className="text-[11px] font-medium text-[#1A1D2B]">{formatRupiah(ind.actualAmount)}</div>
-                  </div>
+                  {ind.stageSplit && (
+                    <div className="grid grid-cols-2 gap-1.5 border-t border-[#E5EAF4] pt-2 text-[10px] tabular-nums">
+                      <div className="rounded-lg bg-white border border-[#E5EAF4] px-2.5 py-1 flex items-center justify-between">
+                        <span className="text-[#646C84] font-semibold">T1 ({ind.stageSplit.tahap1.pct}%)</span>
+                        <span className="font-semibold text-[#1A1D2B]">{formatRupiah(ind.stageSplit.tahap1.amount)}</span>
+                      </div>
+                      <div className="rounded-lg bg-white border border-[#E5EAF4] px-2.5 py-1 flex items-center justify-between">
+                        <span className="text-[#646C84] font-semibold">T2 ({ind.stageSplit.tahap2.pct}%)</span>
+                        <span className="font-semibold text-[#1A1D2B]">{formatRupiah(ind.stageSplit.tahap2.amount)}</span>
+                      </div>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
@@ -559,8 +577,10 @@ export default function DashboardPage() {
                 <thead className="bg-[#F7F9FD] text-xs text-[#646C84]">
                   <tr>
                     <th scope="col" className="px-4 py-2.5 font-semibold">Standar Nasional Pendidikan (SNP)</th>
-                    <th scope="col" className="px-3 py-2.5 text-center font-semibold">Item</th>
-                    <th scope="col" className="px-4 py-2.5 text-right font-semibold whitespace-nowrap">Anggaran (Rp)</th>
+                    <th scope="col" className="px-2.5 py-2.5 text-center font-semibold">Item</th>
+                    <th scope="col" className="px-3 py-2.5 text-right font-semibold whitespace-nowrap">Tahap 1</th>
+                    <th scope="col" className="px-3 py-2.5 text-right font-semibold whitespace-nowrap">Tahap 2</th>
+                    <th scope="col" className="px-4 py-2.5 text-right font-semibold whitespace-nowrap">Total (Rp)</th>
                     <th scope="col" className="px-3 py-2.5 text-right font-semibold whitespace-nowrap">% Belanja</th>
                     <th scope="col" className="px-4 py-2.5 text-right font-semibold whitespace-nowrap">% Pagu</th>
                   </tr>
@@ -580,7 +600,13 @@ export default function DashboardPage() {
                           />
                         </div>
                       </td>
-                      <td className="px-3 py-2.5 text-center text-[#646C84]">{row.itemCount}</td>
+                      <td className="px-2.5 py-2.5 text-center text-[#646C84]">{row.itemCount}</td>
+                      <td className="px-3 py-2.5 text-right text-[#646C84] whitespace-nowrap">
+                        {formatRupiah(row.tahap1)}
+                      </td>
+                      <td className="px-3 py-2.5 text-right text-[#646C84] whitespace-nowrap">
+                        {formatRupiah(row.tahap2)}
+                      </td>
                       <td className="px-4 py-2.5 text-right font-semibold text-[#1A1D2B] whitespace-nowrap">
                         {formatRupiah(row.amount)}
                       </td>

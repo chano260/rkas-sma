@@ -51,16 +51,24 @@ test("computeBospCompliance passes green when Honor <= 20% per stage, Buku >= 10
     m1: 1,
     m7: 1, // 90M Tahap 1 (18%) + 90M Tahap 2 (18%) = 180M Annual (18%)
   };
+  const sarprasItem = {
+    ...makeItem({ id: 3, snpCode: 5, activityCode: "05.08.01", accountCode: "5.1.02.01.01.0001", unitPrice: 75_000_000 }),
+    m1: 1,
+    m7: 1, // 75M T1 (15%) + 75M T2 (15%) = 150M Annual (15%)
+  };
   const report = computeBospCompliance(sources, [
     honorItem,
     makeItem({ id: 2, snpCode: 5, activityCode: "05.02.03", accountCode: "5.2.05.01.01.0001", unitPrice: 120_000_000 }), // 12% OK
-    makeItem({ id: 3, snpCode: 5, activityCode: "05.08.01", accountCode: "5.1.02.01.01.0001", unitPrice: 150_000_000 }), // 15% OK
+    sarprasItem,
   ]);
 
   assert.equal(report.hasViolation, false);
+  assert.equal(report.indicators.every((i) => Boolean(i.stageSplit)), true);
   assert.equal(report.snpBreakdown.length, 8);
   const snp5 = report.snpBreakdown.find((s) => s.code === 5);
   assert.equal(snp5?.amount, 270_000_000);
+  assert.equal(snp5?.tahap1, 195_000_000);
+  assert.equal(snp5?.tahap2, 75_000_000);
   assert.equal(snp5?.pctOfPagu, 27);
   assert.equal(snp5?.pctOfUsed, 60);
 });
