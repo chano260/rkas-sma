@@ -13,6 +13,7 @@ export interface WorksheetSourceItem extends ItemAmountLike {
   unit: string;
   reviewNote: string;
   reviewBy: string;
+  productUrl?: string;
   isSyncedArkas: boolean;
 }
 

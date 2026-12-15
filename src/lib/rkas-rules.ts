@@ -65,6 +65,7 @@ export interface ValidatedItemInput extends MonthlyVolumes {
   description: string;
   unit: string;
   unitPrice: number;
+  productUrl: string;
 }
 
 export function computeItemTotals(item: ItemAmountLike) {
@@ -121,6 +122,21 @@ export function validateItemInput(
     return { ok: false, error: "Harga satuan harus bilangan bulat >= 0" };
   }
 
+  const rawUrl = typeof obj.productUrl === "string" ? obj.productUrl.trim() : "";
+  if (rawUrl) {
+    if (rawUrl.length > 500) {
+      return { ok: false, error: "Link produk maksimal 500 karakter" };
+    }
+    try {
+      const parsed = new URL(rawUrl);
+      if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+        return { ok: false, error: "Link produk harus diawali https:// atau http://" };
+      }
+    } catch {
+      return { ok: false, error: "Format link produk tidak valid (contoh: https://...)" };
+    }
+  }
+
   const months: Record<string, number> = {};
   for (let i = 1; i <= 12; i++) {
     const key = `m${i}`;
@@ -143,6 +159,7 @@ export function validateItemInput(
       description,
       unit,
       unitPrice,
+      productUrl: rawUrl,
       m1: months.m1, m2: months.m2, m3: months.m3, m4: months.m4,
       m5: months.m5, m6: months.m6, m7: months.m7, m8: months.m8,
       m9: months.m9, m10: months.m10, m11: months.m11, m12: months.m12,

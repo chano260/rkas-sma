@@ -65,6 +65,12 @@ test("validateItemInput rejects negative or fractional volumes and unitPrice", (
   assert.equal(validateItemInput({ ...base, m3: -1 }).ok, false);
   assert.equal(validateItemInput({ ...base, m6: 1.5 }).ok, false);
   assert.equal(validateItemInput({ ...base, snpCode: 9 }).ok, false);
+  assert.equal(validateItemInput({ ...base, productUrl: "javascript:alert(1)" }).ok, false);
+  const withUrl = validateItemInput({ ...base, productUrl: "https://www.tokopedia.com/search?q=pc" });
+  assert.equal(withUrl.ok, true);
+  if (withUrl.ok) {
+    assert.equal(withUrl.data.productUrl, "https://www.tokopedia.com/search?q=pc");
+  }
 });
 
 test("computeFundingSummary flags Tahap 1 overflow even when annual total is under pagu", () => {

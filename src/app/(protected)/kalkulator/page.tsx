@@ -133,6 +133,43 @@ export default function KalkulatorPajakPage() {
               className="w-full rounded-xl border border-[#DCE3F2] bg-[#F7F9FD] px-3.5 py-2 text-xs"
             />
 
+            {(pickedItem?.name || sshQuery.trim()) && (
+              <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
+                <span className="text-[#646C84] font-medium">Survei harga pasar:</span>
+                {(() => {
+                  const q = encodeURIComponent((pickedItem?.name || sshQuery).trim());
+                  return (
+                    <>
+                      <a
+                        href={`https://siplah.blibli.com/search?s=${q}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="rounded-full bg-[#4F67E8] px-2.5 py-0.5 font-semibold text-white hover:bg-[#3B52D4] transition"
+                      >
+                        Cek SIPLah
+                      </a>
+                      <a
+                        href={`https://www.tokopedia.com/search?st=product&q=${q}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="rounded-full bg-emerald-600 px-2.5 py-0.5 font-semibold text-white hover:bg-emerald-700 transition"
+                      >
+                        Cek Tokopedia
+                      </a>
+                      <a
+                        href={`https://shopee.co.id/search?keyword=${q}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="rounded-full bg-orange-600 px-2.5 py-0.5 font-semibold text-white hover:bg-orange-700 transition"
+                      >
+                        Cek Shopee
+                      </a>
+                    </>
+                  );
+                })()}
+              </div>
+            )}
+
             <div className="mt-2.5 max-h-40 overflow-y-auto rounded-xl border border-[#E5EAF4] bg-white divide-y divide-[#EEF2F9]">
               {sshLoading ? (
                 <div className="px-3 py-2.5 text-xs text-[#646C84]">Mencari referensi SSH...</div>

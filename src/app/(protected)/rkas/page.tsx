@@ -30,6 +30,7 @@ function emptyForm(defaultFundingSourceId: number): ItemFormState {
     description: "",
     unit: "Paket",
     unitPrice: 0,
+    productUrl: "",
     m1: 0, m2: 0, m3: 0, m4: 0, m5: 0, m6: 0,
     m7: 0, m8: 0, m9: 0, m10: 0, m11: 0, m12: 0,
   };
@@ -101,6 +102,7 @@ export default function RkasPage() {
       description: item.description,
       unit: item.unit,
       unitPrice: item.unitPrice,
+      productUrl: item.productUrl ?? "",
       m1: item.m1, m2: item.m2, m3: item.m3, m4: item.m4, m5: item.m5, m6: item.m6,
       m7: item.m7, m8: item.m8, m9: item.m9, m10: item.m10, m11: item.m11, m12: item.m12,
     });
@@ -427,11 +429,23 @@ export default function RkasPage() {
                     </td>
                     <td className="border border-slate-800 px-3 py-1.5">
                       <div className="text-slate-900">{row.description}</div>
-                      <div className="text-[10px] text-slate-500 mt-0.5">
-                        {sourceMap.get(item.fundingSourceId) ?? "-"} ·{" "}
-                        {MONTH_KEYS.map((k, idx) => (item[k] > 0 ? `${MONTH_LABELS[idx]}:${item[k]}` : null))
-                          .filter(Boolean)
-                          .join(" · ")}
+                      <div className="text-[10px] text-slate-500 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                        <span>
+                          {sourceMap.get(item.fundingSourceId) ?? "-"} ·{" "}
+                          {MONTH_KEYS.map((k, idx) => (item[k] > 0 ? `${MONTH_LABELS[idx]}:${item[k]}` : null))
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </span>
+                        {item.productUrl && (
+                          <a
+                            href={item.productUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center rounded bg-[#E4E9F7] px-1.5 py-0.5 text-[10px] font-semibold text-[#2D3C8E] hover:bg-[#4F67E8] hover:text-white transition"
+                          >
+                            Link Survei
+                          </a>
+                        )}
                       </div>
                     </td>
                     <td className="border border-slate-800 px-2 py-1.5 text-right whitespace-nowrap">

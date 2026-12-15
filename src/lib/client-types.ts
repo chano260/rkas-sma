@@ -26,6 +26,7 @@ export interface RkasItemDto {
   m7: number; m8: number; m9: number; m10: number; m11: number; m12: number;
   reviewNote: string;
   reviewBy: string;
+  productUrl: string;
   isSyncedArkas: boolean;
 }
 

@@ -74,6 +74,7 @@ model RkasItem {
   m12             Int           @default(0)
   reviewNote      String        @default("")
   reviewBy        String        @default("")
+  productUrl      String        @default("")
   isSyncedArkas   Boolean       @default(false)
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt

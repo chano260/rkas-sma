@@ -33,6 +33,7 @@ export interface ItemFormState {
   description: string;
   unit: string;
   unitPrice: number;
+  productUrl: string;
   m1: number; m2: number; m3: number; m4: number; m5: number; m6: number;
   m7: number; m8: number; m9: number; m10: number; m11: number; m12: number;
 }
@@ -504,6 +505,59 @@ export function RkasItemModal({
                 value={form.unitPrice}
                 onChange={(e) => setForm({ ...form, unitPrice: Number(e.target.value) })}
                 className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 tabular-nums"
+              />
+            </div>
+          </div>
+
+          {/* Survei Harga 1-Klik & Link Produk */}
+          <div className="rounded-lg border border-[#E5EAF4] bg-[#F7F9FD] p-3 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-[#1A1D2B]">
+                Survei Harga Pasar &amp; Link Produk (Opsional)
+              </span>
+              {form.description.trim() ? (
+                <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                  <a
+                    href={`https://siplah.blibli.com/search?s=${encodeURIComponent(form.description.trim())}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="rounded-full bg-[#4F67E8] px-2.5 py-0.5 font-semibold text-white hover:bg-[#3B52D4] transition"
+                  >
+                    Cek SIPLah
+                  </a>
+                  <a
+                    href={`https://www.tokopedia.com/search?st=product&q=${encodeURIComponent(form.description.trim())}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="rounded-full bg-emerald-600 px-2.5 py-0.5 font-semibold text-white hover:bg-emerald-700 transition"
+                  >
+                    Cek Tokopedia
+                  </a>
+                  <a
+                    href={`https://shopee.co.id/search?keyword=${encodeURIComponent(form.description.trim())}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="rounded-full bg-orange-600 px-2.5 py-0.5 font-semibold text-white hover:bg-orange-700 transition"
+                  >
+                    Cek Shopee
+                  </a>
+                </div>
+              ) : (
+                <span className="text-[11px] text-[#646C84]">Isi Uraian Barang dulu untuk tombol survei 1-klik</span>
+              )}
+            </div>
+            <div>
+              <label htmlFor="rkas-product-url" className="sr-only">
+                Link Produk / Survei Harga
+              </label>
+              <input
+                id="rkas-product-url"
+                type="url"
+                maxLength={500}
+                value={form.productUrl}
+                onChange={(e) => setForm({ ...form, productUrl: e.target.value })}
+                placeholder="Tempel link produk SIPLah / Tokopedia / Shopee (https://...) untuk bukti review Bendahara & Kepsek"
+                className="w-full rounded-md border border-[#DCE3F2] bg-white px-3 py-1.5 text-xs"
               />
             </div>
           </div>
