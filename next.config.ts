@@ -17,6 +17,13 @@ const nextConfig: NextConfig = {
         source: "/:path*",
         headers: securityHeaders,
       },
+      {
+        // Prevent CDN/browser from caching static /login HTML pointing to old CSS chunk hashes after rebuilds
+        source: "/login",
+        headers: [
+          { key: "Cache-Control", value: "no-store, must-revalidate" },
+        ],
+      },
     ];
   },
 };
