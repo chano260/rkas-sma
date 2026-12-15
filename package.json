@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --turbopack",
-    "build": "next build --turbopack",
+    "build": "next build",
     "start": "next start",
     "lint": "eslint",
     "test:unit": "tsx --test tests/rkas-rules.test.ts tests/auth.test.ts tests/excel.test.ts tests/catalog-parser.test.ts tests/tax-calc.test.ts tests/bosp-compliance.test.ts",
