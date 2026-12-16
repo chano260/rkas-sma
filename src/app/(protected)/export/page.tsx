@@ -2,7 +2,11 @@
 
 import { useState } from "react";
 import { STATUS_LABELS, computeItemTotals } from "@/lib/rkas-rules";
-import { buildArkasWorksheet, formatArkasNumber } from "@/lib/arkas-worksheet";
+import {
+  buildArkasWorksheet,
+  formatArkasNumber,
+  type WorksheetStage,
+} from "@/lib/arkas-worksheet";
 import { useFiscalYears } from "@/lib/use-fiscal-years";
 
 const SOURCE_REVENUE_CODE: Record<string, string> = {
@@ -17,11 +21,20 @@ const SOURCE_REVENUE_CODE: Record<string, string> = {
 export default function ExportPage() {
   const { years, setSelectedYearId: setSelectedId, activeYear, loading } = useFiscalYears();
   const [filterSource, setFilterSource] = useState("ALL");
+  const [filterStage, setFilterStage] = useState<WorksheetStage>("ALL");
+  const [filterBelanja, setFilterBelanja] = useState<"ALL" | "5.1" | "5.2">("ALL");
   const [hideEmptySources, setHideEmptySources] = useState(true);
 
   if (loading || !activeYear) {
     return <div className="py-12 text-center text-sm text-[#646C84]">Memuat pratinjau Kertas Kerja...</div>;
   }
+
+  const stagePagu = (s: { paguTahap1: number; paguTahap2: number }) =>
+    filterStage === "TAHAP1"
+      ? s.paguTahap1
+      : filterStage === "TAHAP2"
+      ? s.paguTahap2
+      : s.paguTahap1 + s.paguTahap2;
 
   const baseSources =
     filterSource === "ALL"
@@ -31,23 +44,42 @@ export default function ExportPage() {
   const visibleSources = hideEmptySources
     ? baseSources.filter(
         (s) =>
-          s.paguTahap1 + s.paguTahap2 > 0 ||
-          activeYear.rkasItems.some((i) => i.fundingSourceId === s.id)
+          stagePagu(s) > 0 ||
+          activeYear.rkasItems.some((i) => {
+            if (i.fundingSourceId !== s.id) return false;
+            const t = computeItemTotals(i);
+            return filterStage === "TAHAP1"
+              ? t.totalTahap1 > 0
+              : filterStage === "TAHAP2"
+              ? t.totalTahap2 > 0
+              : t.totalAnnual > 0;
+          })
       )
     : baseSources;
 
   const visibleSourceIds = new Set(visibleSources.map((s) => s.id));
-  const rawItems =
+  const rawItems = (
     filterSource === "ALL"
       ? activeYear.rkasItems.filter((i) => !hideEmptySources || visibleSourceIds.has(i.fundingSourceId))
-      : activeYear.rkasItems.filter((i) => i.fundingSourceId === Number(filterSource));
+      : activeYear.rkasItems.filter((i) => i.fundingSourceId === Number(filterSource))
+  ).filter((i) => {
+    if (filterBelanja === "5.1" && !i.accountCode.trim().startsWith("5.1")) return false;
+    if (filterBelanja === "5.2" && !i.accountCode.trim().startsWith("5.2")) return false;
+    return true;
+  });
 
   const visibleItems = hideEmptySources
     ? rawItems.filter((i) => computeItemTotals(i).totalAnnual > 0)
     : rawItems;
 
-  const totalPenerimaan = visibleSources.reduce((acc, s) => acc + s.paguTahap1 + s.paguTahap2, 0);
-  const worksheet = buildArkasWorksheet(visibleItems);
+  const totalPenerimaan = visibleSources.reduce((acc, s) => acc + stagePagu(s), 0);
+  const worksheet = buildArkasWorksheet(visibleItems, filterStage);
+  const stageLabel =
+    filterStage === "TAHAP1"
+      ? "I (Januari - Juni)"
+      : filterStage === "TAHAP2"
+      ? "II (Juli - Desember)"
+      : "I dan II";
   const todayFormatted = new Date().toLocaleDateString("id-ID", {
     day: "numeric",
     month: "long",
@@ -90,6 +122,28 @@ export default function ExportPage() {
                 {s.name}
               </option>
             ))}
+          </select>
+
+          <select
+            aria-label="Pilih Tahap Cetak"
+            value={filterStage}
+            onChange={(e) => setFilterStage(e.target.value as WorksheetStage)}
+            className="rounded-full border border-[#DCE3F2] bg-white px-3.5 py-2 text-xs font-medium text-[#1A1D2B]"
+          >
+            <option value="ALL">Tahap I &amp; II (Setahun)</option>
+            <option value="TAHAP1">Khusus Tahap I (Jan–Jun)</option>
+            <option value="TAHAP2">Khusus Tahap II (Jul–Des)</option>
+          </select>
+
+          <select
+            aria-label="Filter Jenis Belanja Cetak"
+            value={filterBelanja}
+            onChange={(e) => setFilterBelanja(e.target.value as "ALL" | "5.1" | "5.2")}
+            className="rounded-full border border-[#DCE3F2] bg-white px-3.5 py-2 text-xs font-medium text-[#1A1D2B]"
+          >
+            <option value="ALL">Semua Belanja</option>
+            <option value="5.1">Belanja Operasi (5.1)</option>
+            <option value="5.2">Belanja Modal (5.2)</option>
           </select>
 
           <label className="flex items-center gap-1.5 rounded-full border border-[#DCE3F2] bg-white px-3 py-2 text-xs font-medium text-[#1A1D2B] cursor-pointer">
@@ -152,7 +206,7 @@ export default function ExportPage() {
             <tr>
               <td className="pr-4 py-0.5">Tahap</td>
               <td className="pr-2 py-0.5">:</td>
-              <td className="py-0.5">I dan II</td>
+              <td className="py-0.5">{stageLabel}</td>
             </tr>
           </tbody>
         </table>
@@ -185,7 +239,7 @@ export default function ExportPage() {
                       </td>
                       <td className="border border-black px-3 py-1">{src.name}</td>
                       <td className="border border-black px-3 py-1 text-right">
-                        {formatArkasNumber(src.paguTahap1 + src.paguTahap2)}
+                        {formatArkasNumber(stagePagu(src))}
                       </td>
                     </tr>
                   ))
@@ -205,7 +259,14 @@ export default function ExportPage() {
 
         {/* B. BELANJA */}
         <div className="mt-5">
-          <div className="text-xs font-bold uppercase mb-1.5">B. BELANJA</div>
+          <div className="text-xs font-bold uppercase mb-1.5">
+            B. BELANJA
+            {filterBelanja === "5.1"
+              ? " — BELANJA OPERASI (5.1)"
+              : filterBelanja === "5.2"
+              ? " — BELANJA MODAL (5.2)"
+              : ""}
+          </div>
           <div className="overflow-x-auto">
             <table className="w-full border-collapse border border-black text-[11px]">
               <thead>

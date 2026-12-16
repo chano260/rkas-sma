@@ -118,5 +118,54 @@ export function buildRkasWorkbookBuffer(payload: ExportPayload): Buffer {
   const wsDetail = XLSX.utils.json_to_sheet(detailRows);
   XLSX.utils.book_append_sheet(wb, wsDetail, "Rincian RKAS");
 
+  const belanjaType = (accountCode: string) =>
+    accountCode.trim().startsWith("5.2") ? "Belanja Modal (5.2)" : "Belanja Operasi (5.1)";
+
+  // Sheet 3: Tahap 1 (Jan-Jun)
+  const tahap1Rows = payload.items
+    .map((item) => ({ item, t: computeItemTotals(item) }))
+    .filter(({ t }) => t.volTahap1 > 0 || t.totalTahap1 > 0)
+    .map(({ item, t }, idx) => ({
+      "No": idx + 1,
+      "Sumber Dana": item.fundingSourceName,
+      "Jenis Belanja": belanjaType(item.accountCode),
+      "SNP": `${item.snpCode}. ${snpMap.get(item.snpCode) ?? ""}`,
+      "Kode Kegiatan": item.activityCode,
+      "Nama Kegiatan": item.activityName,
+      "Kode Rekening": item.accountCode,
+      "Nama Rekening": item.accountName,
+      "Uraian": item.description,
+      "Satuan": item.unit,
+      "Harga Satuan": item.unitPrice,
+      "Jan": item.m1, "Feb": item.m2, "Mar": item.m3,
+      "Apr": item.m4, "Mei": item.m5, "Jun": item.m6,
+      "Vol Tahap 1": t.volTahap1,
+      "Total Tahap 1": t.totalTahap1,
+    }));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(tahap1Rows), "Tahap 1 (Jan-Jun)");
+
+  // Sheet 4: Tahap 2 (Jul-Des)
+  const tahap2Rows = payload.items
+    .map((item) => ({ item, t: computeItemTotals(item) }))
+    .filter(({ t }) => t.volTahap2 > 0 || t.totalTahap2 > 0)
+    .map(({ item, t }, idx) => ({
+      "No": idx + 1,
+      "Sumber Dana": item.fundingSourceName,
+      "Jenis Belanja": belanjaType(item.accountCode),
+      "SNP": `${item.snpCode}. ${snpMap.get(item.snpCode) ?? ""}`,
+      "Kode Kegiatan": item.activityCode,
+      "Nama Kegiatan": item.activityName,
+      "Kode Rekening": item.accountCode,
+      "Nama Rekening": item.accountName,
+      "Uraian": item.description,
+      "Satuan": item.unit,
+      "Harga Satuan": item.unitPrice,
+      "Jul": item.m7, "Agu": item.m8, "Sep": item.m9,
+      "Okt": item.m10, "Nov": item.m11, "Des": item.m12,
+      "Vol Tahap 2": t.volTahap2,
+      "Total Tahap 2": t.totalTahap2,
+    }));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(tahap2Rows), "Tahap 2 (Jul-Des)");
+
   return Buffer.from(XLSX.write(wb, { type: "buffer", bookType: "xlsx" }));
 }

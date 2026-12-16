@@ -1,6 +1,8 @@
 import { ARKAS_BOS_ACTIVITIES } from "./arkas-activities";
 import { SNP_STANDARDS, computeItemTotals, type ItemAmountLike } from "./rkas-rules";
 
+export type WorksheetStage = "ALL" | "TAHAP1" | "TAHAP2";
+
 export interface WorksheetSourceItem extends ItemAmountLike {
   id: number;
   fundingSourceId: number;
@@ -102,7 +104,10 @@ function normalizeProgramParts(snpCode: number, activityCode: string): {
  * Groups flat RKAS items into the official ARKAS 4 3-level hierarchy:
  * Level 1: SNP (03.) -> Level 2: Sub-Program (03.01.) -> Level 3: Kegiatan (03.01.01.) -> Level 4: Item
  */
-export function buildArkasWorksheet<T extends WorksheetSourceItem>(items: T[]): {
+export function buildArkasWorksheet<T extends WorksheetSourceItem>(
+  items: T[],
+  stage: WorksheetStage = "ALL"
+): {
   rows: WorksheetRow<T>[];
   grandTotal: number;
   grandTahap1: number;
@@ -150,11 +155,21 @@ export function buildArkasWorksheet<T extends WorksheetSourceItem>(items: T[]): 
 
   for (const item of sorted) {
     const t = computeItemTotals(item);
+    if (stage === "TAHAP1" && t.volTahap1 === 0 && t.totalTahap1 === 0) continue;
+    if (stage === "TAHAP2" && t.volTahap2 === 0 && t.totalTahap2 === 0) continue;
+
+    const rowVol =
+      stage === "TAHAP1" ? t.volTahap1 : stage === "TAHAP2" ? t.volTahap2 : t.totalVol;
+    const rowTahap1 = stage === "TAHAP2" ? 0 : t.totalTahap1;
+    const rowTahap2 = stage === "TAHAP1" ? 0 : t.totalTahap2;
+    const rowTotal =
+      stage === "TAHAP1" ? t.totalTahap1 : stage === "TAHAP2" ? t.totalTahap2 : t.totalAnnual;
+
     const { snpKey, subKey, actKey } = normalizeProgramParts(item.snpCode, item.activityCode);
 
-    grandTotal += t.totalAnnual;
-    grandTahap1 += t.totalTahap1;
-    grandTahap2 += t.totalTahap2;
+    grandTotal += rowTotal;
+    grandTahap1 += rowTahap1;
+    grandTahap2 += rowTahap2;
 
     let snpBucket = snpMap.get(snpKey);
     if (!snpBucket) {
@@ -169,9 +184,9 @@ export function buildArkasWorksheet<T extends WorksheetSourceItem>(items: T[]): 
       };
       snpMap.set(snpKey, snpBucket);
     }
-    snpBucket.total += t.totalAnnual;
-    snpBucket.tahap1 += t.totalTahap1;
-    snpBucket.tahap2 += t.totalTahap2;
+    snpBucket.total += rowTotal;
+    snpBucket.tahap1 += rowTahap1;
+    snpBucket.tahap2 += rowTahap2;
 
     let subBucket = snpBucket.subPrograms.get(subKey);
     if (!subBucket) {
@@ -185,9 +200,9 @@ export function buildArkasWorksheet<T extends WorksheetSourceItem>(items: T[]): 
       };
       snpBucket.subPrograms.set(subKey, subBucket);
     }
-    subBucket.total += t.totalAnnual;
-    subBucket.tahap1 += t.totalTahap1;
-    subBucket.tahap2 += t.totalTahap2;
+    subBucket.total += rowTotal;
+    subBucket.tahap1 += rowTahap1;
+    subBucket.tahap2 += rowTahap2;
 
     let actBucket = subBucket.activities.get(actKey);
     if (!actBucket) {
@@ -201,15 +216,15 @@ export function buildArkasWorksheet<T extends WorksheetSourceItem>(items: T[]): 
       };
       subBucket.activities.set(actKey, actBucket);
     }
-    actBucket.total += t.totalAnnual;
-    actBucket.tahap1 += t.totalTahap1;
-    actBucket.tahap2 += t.totalTahap2;
+    actBucket.total += rowTotal;
+    actBucket.tahap1 += rowTahap1;
+    actBucket.tahap2 += rowTahap2;
     actBucket.items.push({
       item,
-      volume: t.totalVol,
-      total: t.totalAnnual,
-      tahap1: t.totalTahap1,
-      tahap2: t.totalTahap2,
+      volume: rowVol,
+      total: rowTotal,
+      tahap1: rowTahap1,
+      tahap2: rowTahap2,
     });
   }
 

@@ -183,4 +183,23 @@ test("buildArkasWorksheet groups items into SNP -> SubProgram -> Activity -> Ite
   assert.equal(res.rows[3].kind, "item");
   assert.equal(res.rows[3].rowNo, 4);
   assert.equal(res.grandTotal, 448000);
+
+  // Stage filtering: TAHAP1 only includes item 1, TAHAP2 only includes item 2
+  const t1 = buildArkasWorksheet(
+    res.rows.filter((r) => r.kind === "item").map((r) => r.item),
+    "TAHAP1"
+  );
+  assert.equal(t1.rows.length, 4); // snp + subprogram + activity + 1 item
+  assert.equal(t1.grandTotal, 400000);
+  assert.equal(t1.grandTahap1, 400000);
+  assert.equal(t1.grandTahap2, 0);
+
+  const t2 = buildArkasWorksheet(
+    res.rows.filter((r) => r.kind === "item").map((r) => r.item),
+    "TAHAP2"
+  );
+  assert.equal(t2.rows.length, 4);
+  assert.equal(t2.grandTotal, 48000);
+  assert.equal(t2.grandTahap1, 0);
+  assert.equal(t2.grandTahap2, 48000);
 });

@@ -34,7 +34,12 @@ test("buildRkasWorkbookBuffer creates Ringkasan Pagu and Rincian RKAS sheets wit
   });
 
   const wb = XLSX.read(buf, { type: "buffer" });
-  assert.deepEqual(wb.SheetNames, ["Ringkasan Pagu", "Rincian RKAS"]);
+  assert.deepEqual(wb.SheetNames, [
+    "Ringkasan Pagu",
+    "Rincian RKAS",
+    "Tahap 1 (Jan-Jun)",
+    "Tahap 2 (Jul-Des)",
+  ]);
 
   const summaryRows = XLSX.utils.sheet_to_json<Record<string, unknown>>(wb.Sheets["Ringkasan Pagu"]);
   assert.equal(summaryRows.length, 3); // 2 sources + 1 TOTAL row
@@ -47,4 +52,15 @@ test("buildRkasWorkbookBuffer creates Ringkasan Pagu and Rincian RKAS sheets wit
   assert.equal(detailRows.length, 1);
   assert.equal(detailRows[0]["Total Setahun"], 10_000_000);
   assert.equal(detailRows[0]["Status ARKAS 4"], "Sudah Salin");
+
+  const t1Rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(wb.Sheets["Tahap 1 (Jan-Jun)"]);
+  assert.equal(t1Rows.length, 1);
+  assert.equal(t1Rows[0]["Vol Tahap 1"], 100);
+  assert.equal(t1Rows[0]["Total Tahap 1"], 5_000_000);
+  assert.equal(t1Rows[0]["Jenis Belanja"], "Belanja Modal (5.2)");
+
+  const t2Rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(wb.Sheets["Tahap 2 (Jul-Des)"]);
+  assert.equal(t2Rows.length, 1);
+  assert.equal(t2Rows[0]["Vol Tahap 2"], 100);
+  assert.equal(t2Rows[0]["Total Tahap 2"], 5_000_000);
 });

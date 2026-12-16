@@ -10,7 +10,11 @@ import {
   canToggleArkasSync,
   formatRupiah,
 } from "@/lib/rkas-rules";
-import { buildArkasWorksheet, formatArkasNumber } from "@/lib/arkas-worksheet";
+import {
+  buildArkasWorksheet,
+  formatArkasNumber,
+  type WorksheetStage,
+} from "@/lib/arkas-worksheet";
 import { useFiscalYears } from "@/lib/use-fiscal-years";
 import {
   MONTH_KEYS,
@@ -42,6 +46,8 @@ export default function RkasPage() {
   const [notice, setNotice] = useState("");
   const [importingCatalog, setImportingCatalog] = useState(false);
 
+  const [filterStage, setFilterStage] = useState<WorksheetStage>("ALL");
+  const [filterBelanja, setFilterBelanja] = useState<"ALL" | "5.1" | "5.2">("ALL");
   const [filterSource, setFilterSource] = useState("ALL");
   const [filterSnp, setFilterSnp] = useState("ALL");
   const [filterOnlyNotes, setFilterOnlyNotes] = useState(false);
@@ -178,6 +184,8 @@ export default function RkasPage() {
   const filteredItems = activeYear.rkasItems.filter((item) => {
     if (filterSource !== "ALL" && item.fundingSourceId !== Number(filterSource)) return false;
     if (filterSnp !== "ALL" && item.snpCode !== Number(filterSnp)) return false;
+    if (filterBelanja === "5.1" && !item.accountCode.trim().startsWith("5.1")) return false;
+    if (filterBelanja === "5.2" && !item.accountCode.trim().startsWith("5.2")) return false;
     if (filterOnlyNotes && !item.reviewNote) return false;
     if (search.trim()) {
       const q = search.toLowerCase();
@@ -187,7 +195,10 @@ export default function RkasPage() {
     return true;
   });
 
-  const worksheet = buildArkasWorksheet(filteredItems);
+  const fullSummary = buildArkasWorksheet(filteredItems, "ALL");
+  const worksheet =
+    filterStage === "ALL" ? fullSummary : buildArkasWorksheet(filteredItems, filterStage);
+  const displayedItemCount = worksheet.rows.filter((r) => r.kind === "item").length;
 
   return (
     <div className="space-y-5">
@@ -197,7 +208,7 @@ export default function RkasPage() {
             Kertas Kerja RKAS Per Tahap — {activeYear.year}
           </h1>
           <p className="text-sm text-[#646C84] tabular-nums">
-            Status: <strong className="text-[#1A1D2B]">{STATUS_LABELS[activeYear.status]}</strong> · {filteredItems.length} rincian · Jumlah:{" "}
+            Status: <strong className="text-[#1A1D2B]">{STATUS_LABELS[activeYear.status]}</strong> · {displayedItemCount} rincian · Jumlah:{" "}
             <strong className="text-[#1A1D2B]">{formatRupiah(worksheet.grandTotal)}</strong>
           </p>
         </div>
@@ -245,6 +256,36 @@ export default function RkasPage() {
         </div>
       </div>
 
+      {/* Stage Tabs: Pisah Tahap 1 & Tahap 2 */}
+      <div className="flex flex-wrap items-center gap-2">
+        {(
+          [
+            { key: "ALL", label: "Semua (Tahap 1 & 2)", amount: fullSummary.grandTotal },
+            { key: "TAHAP1", label: "Tahap 1 (Jan–Jun)", amount: fullSummary.grandTahap1 },
+            { key: "TAHAP2", label: "Tahap 2 (Jul–Des)", amount: fullSummary.grandTahap2 },
+          ] as const
+        ).map((tab) => {
+          const active = filterStage === tab.key;
+          return (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => setFilterStage(tab.key)}
+              className={`rounded-full px-4 py-2 text-xs font-semibold transition tabular-nums ${
+                active
+                  ? "bg-[#4F67E8] text-white shadow-sm"
+                  : "border border-[#DCE3F2] bg-white text-[#1A1D2B] hover:bg-[#F3F5FA]"
+              }`}
+            >
+              {tab.label}{" "}
+              <span className={active ? "text-white/85 font-normal" : "text-[#646C84] font-normal"}>
+                · {formatRupiah(tab.amount)}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
       {/* Filter Bar */}
       <div className="card-surface flex flex-wrap items-center gap-3 p-3.5 animate-fade-up">
         <select
@@ -259,6 +300,17 @@ export default function RkasPage() {
               {s.name}
             </option>
           ))}
+        </select>
+
+        <select
+          aria-label="Filter Jenis Belanja"
+          value={filterBelanja}
+          onChange={(e) => setFilterBelanja(e.target.value as "ALL" | "5.1" | "5.2")}
+          className="rounded-xl border border-[#DCE3F2] bg-white px-3 py-1.5 text-xs font-medium text-[#1A1D2B]"
+        >
+          <option value="ALL">Semua Belanja (5.1 &amp; 5.2)</option>
+          <option value="5.1">Belanja Operasi (5.1)</option>
+          <option value="5.2">Belanja Modal (5.2)</option>
         </select>
 
         <select
@@ -432,7 +484,11 @@ export default function RkasPage() {
                       <div className="text-[10px] text-slate-500 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
                         <span>
                           {sourceMap.get(item.fundingSourceId) ?? "-"} ·{" "}
-                          {MONTH_KEYS.map((k, idx) => (item[k] > 0 ? `${MONTH_LABELS[idx]}:${item[k]}` : null))
+                          {MONTH_KEYS.map((k, idx) => {
+                            if (filterStage === "TAHAP1" && idx >= 6) return null;
+                            if (filterStage === "TAHAP2" && idx < 6) return null;
+                            return item[k] > 0 ? `${MONTH_LABELS[idx]}:${item[k]}` : null;
+                          })
                             .filter(Boolean)
                             .join(" · ")}
                         </span>
