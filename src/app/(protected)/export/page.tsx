@@ -86,8 +86,16 @@ export default function ExportPage() {
     year: "numeric",
   });
 
+  const excelParams = new URLSearchParams({
+    fiscalYearId: String(activeYear.id),
+    source: filterSource,
+    stage: filterStage,
+    belanja: filterBelanja,
+    hideEmpty: hideEmptySources ? "1" : "0",
+  });
+
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 print:space-y-0">
       {/* Toolbar (hidden on print) */}
       <div className="no-print card-surface flex flex-wrap items-center justify-between gap-3 p-4 animate-fade-up">
         <div>
@@ -158,7 +166,7 @@ export default function ExportPage() {
 
           <a
             data-testid="export-excel-link"
-            href={`/api/export/excel?fiscalYearId=${activeYear.id}`}
+            href={`/api/export/excel?${excelParams.toString()}`}
             className="rounded-full bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 transition"
           >
             Download Excel (.xlsx)
@@ -174,7 +182,7 @@ export default function ExportPage() {
       </div>
 
       {/* Printable Official ARKAS 4 Document */}
-      <div className="card-surface p-6 sm:p-8 print:border-0 print:p-0 print:shadow-none bg-white text-black animate-fade-up">
+      <div className="card-surface p-6 sm:p-8 print:rounded-none print:border-0 print:p-0 print:shadow-none bg-white text-black animate-fade-up print:animate-none">
         {/* Official Title */}
         <div className="text-center">
           <h2 className="text-sm sm:text-base font-bold uppercase tracking-wide">
@@ -365,9 +373,7 @@ export default function ExportPage() {
                     );
                   })
                 )}
-              </tbody>
-              <tfoot>
-                <tr className="font-bold">
+                <tr className="font-bold bg-slate-50">
                   <td colSpan={7} className="border border-black px-3 py-1.5 text-center">
                     Jumlah
                   </td>
@@ -381,7 +387,7 @@ export default function ExportPage() {
                     {formatArkasNumber(worksheet.grandTahap2)}
                   </td>
                 </tr>
-              </tfoot>
+              </tbody>
             </table>
           </div>
         </div>

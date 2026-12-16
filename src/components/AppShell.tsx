@@ -109,7 +109,7 @@ export function AppShell({ user, children }: AppShellProps) {
   const currentNav = NAV_ITEMS.find((i) => i.href === pathname) ?? NAV_ITEMS[0];
 
   return (
-    <div className="min-h-screen flex bg-[#F3F5FA] text-[#1A1D2B]">
+    <div className="min-h-screen flex bg-[#F3F5FA] text-[#1A1D2B] print:block print:min-h-0 print:bg-white">
       {/* Desktop Dual-Rail Academic Royal-Blue Sidebar */}
       <aside
         aria-label="Navigasi samping"
@@ -308,7 +308,7 @@ export function AppShell({ user, children }: AppShellProps) {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 sm:px-6 py-6 min-w-0">
+        <main className="mx-auto w-full max-w-7xl flex-1 px-4 sm:px-6 py-6 min-w-0 print:max-w-none print:p-0 print:m-0">
           {children}
         </main>
       </div>

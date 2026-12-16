@@ -28,24 +28,52 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Tahun anggaran tidak ditemukan" }, { status: 404 });
   }
 
-  const buffer = buildRkasWorkbookBuffer({
+  const sourceParam = searchParams.get("source") ?? "ALL";
+  const stageParam = searchParams.get("stage");
+  const stage =
+    stageParam === "TAHAP1" || stageParam === "TAHAP2" ? stageParam : "ALL";
+  const belanjaParam = searchParams.get("belanja");
+  const belanjaFilter =
+    belanjaParam === "5.1" || belanjaParam === "5.2" ? belanjaParam : "ALL";
+  const hideEmptySources = searchParams.get("hideEmpty") !== "0";
+
+  const selectedSourceId =
+    sourceParam !== "ALL" && Number.isInteger(Number(sourceParam))
+      ? Number(sourceParam)
+      : null;
+
+  const fundingSources = selectedSourceId
+    ? fy.fundingSources.filter((s) => s.id === selectedSourceId)
+    : fy.fundingSources;
+
+  const items = selectedSourceId
+    ? fy.rkasItems.filter((i) => i.fundingSourceId === selectedSourceId)
+    : fy.rkasItems;
+
+  const buffer = await buildRkasWorkbookBuffer({
     year: fy.year,
     schoolName: fy.schoolName,
     npsn: fy.npsn,
     status: fy.status,
-    fundingSources: fy.fundingSources,
-    items: fy.rkasItems.map((i) => ({
+    fundingSources,
+    items: items.map((i) => ({
       ...i,
       fundingSourceName: i.fundingSource.name,
     })),
+    stage,
+    belanjaFilter,
+    hideEmptySources,
   });
+
+  const stageFileTag =
+    stage === "TAHAP1" ? "-Tahap1" : stage === "TAHAP2" ? "-Tahap2" : "";
 
   return new NextResponse(new Uint8Array(buffer), {
     status: 200,
     headers: {
       "Content-Type":
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      "Content-Disposition": `attachment; filename="RKAS-SMA-${fy.year}.xlsx"`,
+      "Content-Disposition": `attachment; filename="RKAS-SMA-${fy.year}${stageFileTag}.xlsx"`,
       "X-Content-Type-Options": "nosniff",
       "Cache-Control": "no-store",
     },

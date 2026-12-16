@@ -90,16 +90,21 @@ textarea:focus-visible {
   .no-print {
     display: none !important;
   }
+  html,
   body {
-    background-color: #ffffff;
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
     font-size: 11px;
   }
   .card-surface {
-    box-shadow: none;
-    border-color: #cbd5e1;
+    box-shadow: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    background: #ffffff !important;
   }
   @page {
-    size: A4 landscape;
-    margin: 12mm;
+    size: A4 portrait;
+    margin: 10mm 12mm;
   }
 }
