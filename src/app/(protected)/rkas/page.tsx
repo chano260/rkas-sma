@@ -15,6 +15,7 @@ import {
   formatArkasNumber,
   type WorksheetStage,
 } from "@/lib/arkas-worksheet";
+import { getArkasAccountRef } from "@/lib/arkas-accounts";
 import { useFiscalYears } from "@/lib/use-fiscal-years";
 import {
   MONTH_KEYS,
@@ -492,6 +493,26 @@ export default function RkasPage() {
                             .filter(Boolean)
                             .join(" · ")}
                         </span>
+                        {(() => {
+                          const ref = getArkasAccountRef(item.accountCode);
+                          if (!ref) return null;
+                          const tags = [
+                            ref.ppn && "PPN",
+                            ref.pph21 && "PPh21",
+                            ref.pph23 && "PPh23",
+                            ref.pph4 && "PPh4",
+                            ref.sppd && "SPPD",
+                          ].filter(Boolean) as string[];
+                          if (tags.length === 0) return null;
+                          return tags.map((tag) => (
+                            <span
+                              key={tag}
+                              className="inline-flex items-center rounded bg-slate-100 border border-slate-200 px-1.5 py-0.5 text-[9px] font-semibold text-slate-700"
+                            >
+                              {tag}
+                            </span>
+                          ));
+                        })()}
                         {item.productUrl && (
                           <a
                             href={item.productUrl}

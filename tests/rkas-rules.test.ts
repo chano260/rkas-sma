@@ -11,6 +11,7 @@ import {
   canTransitionStatus,
 } from "../src/lib/rkas-rules";
 import { ARKAS_BOS_ACTIVITIES, ARKAS_REF_META } from "../src/lib/arkas-activities";
+import { ARKAS_ACCOUNTS, getArkasAccountRef } from "../src/lib/arkas-accounts";
 import { buildArkasWorksheet } from "../src/lib/arkas-worksheet";
 
 test("ARKAS_BOS_ACTIVITIES contains official Kemendikdasmen BOS activity codes", () => {
@@ -202,4 +203,23 @@ test("buildArkasWorksheet groups items into SNP -> SubProgram -> Activity -> Ite
   assert.equal(t2.grandTotal, 48000);
   assert.equal(t2.grandTahap1, 0);
   assert.equal(t2.grandTahap2, 48000);
+});
+
+test("ARKAS_ACCOUNTS has 279 unique deduplicated 5.1/5.2 account codes with boolean tax flags", () => {
+  assert.equal(ARKAS_ACCOUNTS.length, 279);
+  const uniqueCodes = new Set(ARKAS_ACCOUNTS.map((a) => a.code));
+  assert.equal(uniqueCodes.size, ARKAS_ACCOUNTS.length);
+
+  const bhp = getArkasAccountRef("5.1.02.01.01.0001");
+  assert.ok(bhp);
+  assert.equal(bhp.type, "OPERASI");
+  assert.equal(bhp.ppn, true);
+  assert.equal(bhp.pph21, false);
+  assert.equal(bhp.blokBelanja, "BHP");
+
+  const modal = getArkasAccountRef("5.2.04.04.02.0002");
+  assert.ok(modal);
+  assert.equal(modal.type, "MODAL");
+  assert.equal(modal.ppn, true);
+  assert.equal(modal.pph4, false);
 });

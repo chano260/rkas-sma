@@ -12,6 +12,7 @@ import {
   ARKAS_REF_META,
   type ArkasActivityRef,
 } from "@/lib/arkas-activities";
+import { getArkasAccountRef } from "@/lib/arkas-accounts";
 import type { FundingSourceDto } from "@/lib/client-types";
 
 export type MonthKey =
@@ -43,6 +44,7 @@ interface CatalogItemDto {
   externalId: string;
   type: "BARANG_JASA" | "MODAL";
   accountCode: string;
+  accountName?: string;
   name: string;
   unit: string;
   price: number;
@@ -50,6 +52,15 @@ interface CatalogItemDto {
   maxPrice: number;
   spendCode: string;
   category: string;
+  isNonSsh?: boolean;
+  tax?: {
+    ppn: boolean;
+    pph21: boolean;
+    pph23: boolean;
+    pph4: boolean;
+    sppd: boolean;
+    blokBelanja: string;
+  } | null;
 }
 
 interface CatalogCounts {
@@ -140,18 +151,26 @@ export function RkasItemModal({
   }
 
   function applyCatalogItem(item: CatalogItemDto) {
-    setSelectedCatalog(item);
+    setSelectedCatalog(item.isNonSsh ? null : item);
+    const officialRef = getArkasAccountRef(item.accountCode);
     setForm((prev) => ({
       ...prev,
       accountCode: item.accountCode || prev.accountCode,
-      accountName: item.category || (item.type === "MODAL" ? "Belanja Modal" : "Belanja Barang dan Jasa"),
-      description: item.name,
+      accountName:
+        item.accountName ||
+        officialRef?.name ||
+        item.category ||
+        (item.type === "MODAL" ? "Belanja Modal" : "Belanja Barang dan Jasa"),
+      description: item.isNonSsh ? prev.description || item.name : item.name,
       unit: item.unit || prev.unit,
-      unitPrice: Math.min(Math.max(0, Math.round(item.price)), MAX_SAFE_UNIT_PRICE),
+      unitPrice: item.isNonSsh
+        ? prev.unitPrice
+        : Math.min(Math.max(0, Math.round(item.price)), MAX_SAFE_UNIT_PRICE),
     }));
   }
 
   const previewTotals = computeItemTotals(form);
+  const activeAccountRef = getArkasAccountRef(form.accountCode);
 
   return (
     <div
@@ -388,14 +407,30 @@ export function RkasItemModal({
                           >
                             {item.type === "MODAL" ? "MODAL" : "BARANG/JASA"}
                           </span>
+                          {item.isNonSsh && (
+                            <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
+                              REF REKENING
+                            </span>
+                          )}
                           <span className="font-mono text-[11px] text-slate-700">{item.accountCode || "-"}</span>
                           <span className="text-[10px] text-slate-500 truncate">{item.category}</span>
                         </div>
                         <span className="font-semibold text-emerald-800 tabular-nums whitespace-nowrap">
-                          {formatRupiah(item.price)} / {item.unit}
+                          {item.isNonSsh ? "Isi Harga Manual" : `${formatRupiah(item.price)} / ${item.unit}`}
                         </span>
                       </div>
-                      <div className="text-slate-900 mt-0.5">{item.name}</div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 mt-0.5">
+                        <span className="text-slate-900">{item.name}</span>
+                        {item.tax && (
+                          <span className="flex flex-wrap items-center gap-1 text-[10px]">
+                            {item.tax.ppn && <span className="rounded bg-blue-100 px-1.5 py-0.2 text-blue-800 font-semibold">PPN</span>}
+                            {item.tax.pph21 && <span className="rounded bg-purple-100 px-1.5 py-0.2 text-purple-800 font-semibold">PPh21</span>}
+                            {item.tax.pph23 && <span className="rounded bg-amber-100 px-1.5 py-0.2 text-amber-800 font-semibold">PPh23</span>}
+                            {item.tax.pph4 && <span className="rounded bg-rose-100 px-1.5 py-0.2 text-rose-800 font-semibold">PPh4</span>}
+                            {item.tax.sppd && <span className="rounded bg-teal-100 px-1.5 py-0.2 text-teal-800 font-semibold">SPPD</span>}
+                          </span>
+                        )}
+                      </div>
                     </button>
                   );
                 })
@@ -439,7 +474,15 @@ export function RkasItemModal({
                 required
                 placeholder="5.1.02.01.01.0024"
                 value={form.accountCode}
-                onChange={(e) => setForm({ ...form, accountCode: e.target.value })}
+                onChange={(e) => {
+                  const nextCode = e.target.value;
+                  const ref = getArkasAccountRef(nextCode);
+                  setForm((prev) => ({
+                    ...prev,
+                    accountCode: nextCode,
+                    accountName: ref && !prev.accountName.trim() ? ref.name : prev.accountName,
+                  }));
+                }}
                 className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-mono"
               />
             </div>
@@ -459,6 +502,40 @@ export function RkasItemModal({
               />
             </div>
           </div>
+
+          {/* Ketentuan Pajak per Kode Rekening (true / false) */}
+          {activeAccountRef && (
+            <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[11px]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-semibold text-slate-800">
+                  Ketentuan Pajak Kode Rekening {activeAccountRef.code}
+                  {activeAccountRef.blokBelanja ? ` · Blok ${activeAccountRef.blokBelanja}` : ""}
+                </span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {(
+                    [
+                      ["PPN", activeAccountRef.ppn],
+                      ["PPh 21", activeAccountRef.pph21],
+                      ["PPh 23", activeAccountRef.pph23],
+                      ["PPh 4(2)", activeAccountRef.pph4],
+                      ["SPPD", activeAccountRef.sppd],
+                    ] as const
+                  ).map(([label, enabled]) => (
+                    <span
+                      key={label}
+                      className={`rounded-full px-2 py-0.5 font-semibold ${
+                        enabled
+                          ? "bg-emerald-100 text-emerald-800 border border-emerald-200"
+                          : "bg-slate-200/70 text-slate-500"
+                      }`}
+                    >
+                      {label}: {enabled ? "Ya" : "Tidak"}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
             <div className="sm:col-span-2">
